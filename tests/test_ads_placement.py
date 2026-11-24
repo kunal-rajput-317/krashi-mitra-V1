@@ -177,8 +177,117 @@ def test_adsense_waits_for_a_person():
         "units are requested before anyone interacts; watch() would then "
         "collapse boxes the script fills later, while hidden"
     )
-    for ev in ("scroll", "touchstart", "keydown"):
-        assert f"'{ev}'" in src
+    events = re.search(r"var HUMAN_EVENTS = \[([^\]]*)\]", src)
+    assert events, "HUMAN_EVENTS is gone"
+    listed = set(re.findall(r"'([a-z]+)'", events.group(1)))
+    for ev in ("touchstart", "pointerdown", "wheel", "keydown"):
+        assert ev in listed, f"a real reader's {ev} no longer counts"
+    # A page scrolls itself (#section links, ?tool= links, scroll restoration,
+    # focus()), so 'scroll' would let a bot that never touched it through.
+    assert "scroll" not in listed, "'scroll' is not proof of a person"
+    assert "e.isTrusted !== true" in src, "script-made events must not count"
     # The one place the script is created must sit behind those checks.
     assert src.count("adsbygoogle.js?client=") == 1
     assert "function inject()" in src
+
+
+def _js_regex(src, name):
+    m = re.search(r"var " + name + r" = /(.*)/(i?);", src)
+    assert m, f"{name} is gone from ads.js"
+    return re.compile(m.group(1).replace(r'\/', "/"), re.I if m.group(2) else 0)
+
+
+def test_ads_only_on_the_real_site():
+    """No ad request from localhost, the bare Render address or a mirror.
+
+    Found 24 Nov 2026, during the second invalid-traffic limitation: ads.js ran
+    on any host. VS Code Live Server reloads the open page on every file save,
+    so local editing sent a stream of ad requests from one IP, and
+    krashi-mitra-v1.onrender.com served /bhav with the full page to scanners.
+    """
+    src = ADS_JS.read_text(encoding="utf-8")
+    hosts = _js_regex(src, "HOSTS")
+    for h in ("krashimitra.in", "www.krashimitra.in"):
+        assert hosts.search(h), f"{h} would get no ads"
+    for h in ("localhost", "127.0.0.1", "192.168.1.5",
+              "krashi-mitra-v1.onrender.com", "krashimitra.netlify.app",
+              "krashimitra.in.example.com", "xkrashimitra.in",
+              "krashimitra-in.translate.goog"):
+        assert not hosts.search(h), f"{h} would request ads"
+    body = _loader_body(src)
+    assert "!liveHost()" in body, "loader() no longer checks the host"
+    assert "location.protocol === 'https:'" in src
+
+
+def test_owner_devices_never_request_ads():
+    """The owner's own page views and stray taps are invalid traffic too."""
+    src = ADS_JS.read_text(encoding="utf-8")
+    assert "ownerDevice()" in _loader_body(src), "loader() ignores the owner flag"
+    assert "localStorage.getItem('km_noads') === '1'" in src
+    admin = (REPO / "admin" / "index.html").read_text(encoding="utf-8")
+    assert "localStorage.setItem('km_noads', '1')" in admin, (
+        "opening /admin/ no longer marks the owner's browser as ad-free"
+    )
+
+
+def test_speed_and_uptime_tools_are_bots():
+    """Lighthouse ran on seven live pages on 21-22 Oct 2026, eight days before
+    the second limitation, and nothing kept ads from it."""
+    src = ADS_JS.read_text(encoding="utf-8")
+    bot = _js_regex(src, "BOT")
+    for ua in (
+        "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/119.0 Mobile Safari/537.36 Chrome-Lighthouse",
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/120.0",
+        "Mozilla/5.0 (compatible; GTmetrix https://gtmetrix.com/)",
+        "Mozilla/5.0 (compatible; UptimeRobot/2.0; http://www.uptimerobot.com/)",
+        "Mozilla/5.0 (compatible; Pingdom.com_bot_version_1.4)",
+        "Mozilla/5.0 (Linux; Android 10) Chrome/120.0 Mobile Safari/537.36 PTST/240101",
+    ):
+        assert bot.search(ua), f"treated as a reader: {ua}"
+    for ua in (
+        "Mozilla/5.0 (Linux; Android 13; SM-A145F) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+        "Mozilla/5.0 (Linux; Android 10; Cubot X30) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/118.0 Mobile Safari/537.36",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
+        "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+    ):
+        assert not bot.search(ua), f"a real phone gets no ads: {ua}"
+
+
+def test_placement_never_creeps_up():
+    """Both limitations followed ads moving closer to the reader's thumb.
+
+    4 Sept: Auto ads overlays and units beside controls, and a click rate
+    several times the normal one. 30 Oct: six
+    days after the first unit was moved up the page and a unit was put inside
+    the tappable /naksha district list. These floors are where the account
+    has been safe; loosening any of them is the owner's decision, not a tidy-up.
+    """
+    src = ADS_JS.read_text(encoding="utf-8")
+
+    def num(name):
+        m = re.search(r"var " + name + r"\s*=\s*([0-9.]+)", src)
+        assert m, f"{name} is gone from ads.js"
+        return float(m.group(1))
+
+    assert num("FOLD") >= 1.05, "the first unit may not move up into the first screen"
+    assert num("MIN_GAP") >= 450, "units may not crowd closer together"
+    assert num("CLEAR") >= 80, "units may not move closer to buttons and chips"
+    assert num("MAX") <= 6, "no more units per page"
+
+
+def test_monitor_watches_the_live_ad_code():
+    """22-23 Nov 2026: a Render switch put 4 Oct ad code back live during the
+    limitation, and every check stayed green because pages still answered 200."""
+    wf = (REPO / ".github" / "workflows" / "monitor.yml").read_text(encoding="utf-8")
+    src = ADS_JS.read_text(encoding="utf-8")
+    m = re.search(r'for mark in ((?:"[^"]+" ?)+); do', wf)
+    assert m, "monitor.yml no longer checks the live ads.js"
+    marks = re.findall(r'"([^"]+)"', m.group(1))
+    assert len(marks) >= 3
+    for mark in marks:
+        assert mark in src, f"monitor looks for {mark!r}, which ads.js no longer has"
+    assert "pagead/js/adsbygoogle.js" in wf, "monitor no longer checks the homepage"
+    assert "if: always()" in wf.split("Live ad code is the guarded version")[1][:200]

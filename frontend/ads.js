@@ -117,6 +117,39 @@
   // it back. tests/test_no_ads_on_policy_pages.py holds both halves.
   var OFF = /^\/(shop|login|profile|chat|cart|checkout|order|admin|404|khoj|krashi_bajar|meri_fasal|pay|dukanlisting|sponsor|terms|privacy-policy)(\.html)?(\/|$)/;
 
+  // Ads are requested on the real site only. AdSense counts every request made
+  // with this publisher id wherever the page happens to be open, and until
+  // 24 Nov 2026 nothing stopped these (found during the second limitation):
+  //   - local development: VS Code Live Server reloads the open page on every
+  //     file save, so a day of editing sent a stream of ad requests from one
+  //     IP on localhost;
+  //   - test and audit browsers pointed at local copies;
+  //   - the bare Render address, which answers /bhav with the full page and
+  //     is crawled by scanners that never pass through Cloudflare;
+  //   - any proxy or mirror that copies our HTML.
+  // None of those is a reader, and every one is invalid traffic. Placement
+  // still runs everywhere, so a local page shows where units would go and
+  // then collapses them, exactly as it does behind an ad blocker.
+  var HOSTS = /^(www\.)?krashimitra\.in$/;
+  function liveHost() {
+    return location.protocol === 'https:' && HOSTS.test(location.hostname);
+  }
+
+  // The owner's own browsers never request an ad. Opening /admin/ marks the
+  // browser (admin/index.html sets km_noads), ?noads=1 marks a phone that
+  // never opens the panel, and ?noads=0 clears it. The owner opens these
+  // pages many times a day to check them; a publisher's own page views and
+  // stray taps on its own ads are exactly what AdSense calls invalid traffic.
+  // The flag stays on the device and is never sent anywhere.
+  function ownerDevice() {
+    try {
+      var q = location.search || '';
+      if (/[?&]noads=1(&|$)/.test(q)) localStorage.setItem('km_noads', '1');
+      else if (/[?&]noads=0(&|$)/.test(q)) localStorage.removeItem('km_noads');
+      return localStorage.getItem('km_noads') === '1';
+    } catch (e) { return false; }
+  }
+
   // Blocks an ad must never be wedged into or placed directly before.
   var SKIP = '.answer,.hero,.crumbs,.km-ad,.ad-slot-wrap,.ad-slot-pair,.lead-gen,' +
              '.topbar-spacer,script,style,link,noscript,template,br,hr,' +
@@ -158,10 +191,19 @@
   // adsbygoogle.js, so no Auto ads and no ad request. A farmer who reads a page
   // scrolls it, and ads.js never places a unit inside the first screen, so a
   // visitor who never scrolls was never going to see one.
+  //
+  // Only real input counts: a touch, a mouse button, a wheel or a key, and
+  // only when the browser itself made the event (isTrusted), never a script.
+  // A bare 'scroll' counted until 24 Nov 2026 and that was a hole: the page
+  // scrolls ITSELF on load for a #section link, a /naksha ?tool= link, scroll
+  // restoration or a focus(), and a capture-phase window listener also hears
+  // every inner scroller, so a bot that never touched anything still opened
+  // the gate. A farmer's scroll always begins with a touchstart (phone) or a
+  // wheel, key or pointerdown (desktop), so no real reader is lost.
   var human = false, waiting = [];
-  var HUMAN_EVENTS = ['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown'];
-  function onHuman() {
-    if (human) return;
+  var HUMAN_EVENTS = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
+  function onHuman(e) {
+    if (human || !e || e.isTrusted !== true) return;
     human = true;
     HUMAN_EVENTS.forEach(function (e) { window.removeEventListener(e, onHuman, true); });
     waiting.splice(0).forEach(function (fn) { try { fn(); } catch (e) {} });
@@ -189,6 +231,8 @@
     if (OFF.test(location.pathname)) return;
     // Same for automation: no ad request from a browser that says it is a bot.
     if (automated()) return;
+    // Nor from anywhere but the real site, nor from the owner's own browsers.
+    if (!liveHost() || ownerDevice()) return;
     if (loaderQueued) return;
     loaderQueued = true;
     whenHuman(inject);
@@ -647,9 +691,13 @@
   // are what AdSense reads as invalid traffic, and invalid traffic is what
   // limited the account on 4 Sept 2026. Named crawlers only: a bare /bot/
   // would also match the Cubot phone brand. Google's own crawlers are left
-  // alone so Googlebot renders exactly what a reader sees, and Lighthouse is
-  // not named so speed audits still measure the ads.
-  var BOT = /bingbot|ahrefs|semrush|mj12bot|dotbot|petalbot|yandex|baiduspider|bytespider|dataforseo|gptbot|claudebot|ccbot|amazonbot|meta-externalagent|facebookexternalhit|crawler|spider|headlesschrome|phantomjs/i;
+  // alone so Googlebot renders exactly what a reader sees.
+  //
+  // Speed, uptime and headless tools are named too (24 Nov 2026). Lighthouse
+  // ran against seven live pages on 21-22 Oct, before any bot check existed,
+  // and the account was limited eight days later. A speed audit now measures
+  // the page without ads; Auto ads' layout shift is already known.
+  var BOT = /bingbot|ahrefs|semrush|mj12bot|dotbot|petalbot|yandex|baiduspider|bytespider|dataforseo|gptbot|claudebot|ccbot|amazonbot|meta-externalagent|facebookexternalhit|crawler|spider|headless|phantomjs|lighthouse|gtmetrix|pingdom|ptst|uptimerobot|statuscake/i;
   function automated() {
     return navigator.webdriver === true || BOT.test(navigator.userAgent || '');
   }

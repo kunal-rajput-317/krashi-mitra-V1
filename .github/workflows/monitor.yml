@@ -118,3 +118,40 @@ jobs:
           fi
 
           echo "all good ✅ — site up, feed fresh, every feature healthy"
+
+      # The ad code really being served. On 22-23 Nov 2026 a Render switch put
+      # 4 Oct code back live (no bot check, AdSense loaded in the homepage
+      # head) while AdSense had the account limited for invalid traffic, and
+      # nothing noticed, because every page still answered 200. Separate step
+      # with always(), so a stale price feed above cannot hide it. Cache-busted,
+      # so a Cloudflare copy cannot stand in for the origin. The markers must
+      # exist in frontend/ads.js; tests/test_ads_placement.py keeps them in step.
+      - name: Live ad code is the guarded version
+        if: always()
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT:  ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set -uo pipefail
+          alert() {
+            echo "::error::$1"
+            if [ -n "${TG_TOKEN:-}" ] && [ -n "${TG_CHAT:-}" ]; then
+              curl -s --max-time 20 \
+                "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+                --data-urlencode "chat_id=${TG_CHAT}" \
+                --data-urlencode "text=🚨 KrashiMitra: $1" >/dev/null || true
+            fi
+          }
+          cb="$(date +%s)$RANDOM"
+          js=$(curl -s --max-time 90 "https://krashimitra.in/ads.js?cb=$cb" || true)
+          missing=""
+          for mark in "whenHuman(inject)" "liveHost()" "ownerDevice()" "e.isTrusted"; do
+            printf '%s' "$js" | grep -qF "$mark" || missing="$missing $mark"
+          done
+          home=$(curl -s --max-time 90 "https://krashimitra.in/?cb=$cb" || true)
+          leak=$(printf '%s' "$home" | grep -c "pagead/js/adsbygoogle.js" || true)
+          if [ -n "$missing" ] || [ "${leak:-0}" != "0" ]; then
+            alert "OLD AD CODE LIVE — ads.js lacks:${missing:- nothing}; homepage loads adsbygoogle.js directly ${leak:-0}x. Bots get ads = AdSense invalid traffic. Deploy latest main on the Render service holding krashimitra.in, then purge Cloudflare."
+            exit 1
+          fi
+          echo "ad code ok ✅ — guarded ads.js live, no direct AdSense loads on the homepage"

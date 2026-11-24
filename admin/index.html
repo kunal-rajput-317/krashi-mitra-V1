@@ -7511,6 +7511,12 @@ button.vf-money-tile:hover { border-color: var(--primary); }
 
 <!-- ════════════ JAVASCRIPT LOGIC WORKSPACE ════════════ -->
 <script>
+// This browser belongs to the owner, so it never requests an ad on the site
+// again: frontend/ads.js reads km_noads (same origin, krashimitra.in). AdSense
+// counts a publisher's own page views and stray taps on its own ads as invalid
+// traffic; the account was limited for invalid traffic on 4 Sept and 30 Oct
+// 2026. The flag stays on this device. Visit any page with ?noads=0 to undo.
+try { localStorage.setItem('km_noads', '1'); } catch (e) {}
 // ── App Configuration ───────────────────────────────────────
 const API = (() => {
   const p = window.location.port;
