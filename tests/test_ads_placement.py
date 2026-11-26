@@ -290,4 +290,30 @@ def test_monitor_watches_the_live_ad_code():
     for mark in marks:
         assert mark in src, f"monitor looks for {mark!r}, which ads.js no longer has"
     assert "pagead/js/adsbygoogle.js" in wf, "monitor no longer checks the homepage"
+    assert '"https://krashimitra.in/ads.js" ' in wf, (
+        "monitor must check the plain ads.js URL visitors get, not only the "
+        "origin's cache-busted copy"
+    )
     assert "if: always()" in wf.split("Live ad code is the guarded version")[1][:200]
+
+
+@pytest.mark.parametrize("path", ["/ads.js", "/drawer-menu.js", "/sw.js"])
+def test_ad_scripts_reach_visitors_soon_after_a_deploy(client, path):
+    """26 Nov 2026: the guarded ads.js was deployed, and Cloudflare went on
+    serving the 4 Oct copy (no bot check) to every page but /bhav, because
+    every .js carried a 7-day edge lifetime. These three must refresh within
+    the hour; ordinary scripts keep the long one. Not much shorter either:
+    Render's bandwidth cap is 5 GB/month (see _SHELL_CACHE in backend/main.py)."""
+    r = client.get(path)
+    assert r.status_code == 200
+    cdn = r.headers.get("cdn-cache-control", "")
+    m = re.search(r"max-age=(\d+)", cdn)
+    assert m and 600 <= int(m.group(1)) <= 3600, f"{path} edge lifetime is off: {cdn!r}"
+    assert "immutable" not in cdn
+
+
+def test_ordinary_scripts_keep_their_long_edge_cache(client):
+    r = client.get("/api-config.js")
+    assert r.status_code == 200
+    assert "max-age=604800" in r.headers.get("cdn-cache-control", "")
+

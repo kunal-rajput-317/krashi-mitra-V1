@@ -706,6 +706,26 @@ _STATIC_CACHE = {
                 "public, max-age=10800, stale-while-revalidate=86400"),
 }
 
+# Scripts whose new version has to reach every visitor within minutes of a
+# deploy, not a week later. The 7-day edge TTL above is fine for ordinary
+# scripts and wrong for these three:
+#   ads.js          the ad guards. After the 26 Nov 2026 deploy Cloudflare kept
+#                   serving the 4 Oct copy, with no bot check at all, to every
+#                   page except /bhav (the only page that asks for ads.js?v=),
+#                   while AdSense had the account limited for invalid traffic.
+#   drawer-menu.js  loads ads.js on every other page.
+#   sw.js           a cache-name bump does nothing while the edge holds an old
+#                   copy (seen 24 Oct: a 5-day-old sw.js).
+# One hour at the edge, chosen against Render's 5 GB/month cap. Measured
+# 26 Nov 2026: a refresh of all three costs ~1 KB when unchanged (Cloudflare
+# revalidates with the ETag and gets a bodiless 304) and ~40 KB gzipped if it
+# ever re-downloads in full. Hourly, across ~20 Cloudflare data centres, that is
+# ~14 MB/month expected and under 0.6 GB/month even if every refresh were a
+# full download. Ten minutes would have been six times that. After a deploy,
+# old ad code is gone from every page within the hour.
+_SHELL_SCRIPTS = frozenset({"ads.js", "drawer-menu.js", "sw.js"})
+_SHELL_CACHE = ("public, max-age=300", "public, max-age=3600")
+
 
 class CleanURLStaticFiles(StaticFiles):
     """StaticFiles that also serves `foo.html` at `/foo` and stamps
@@ -734,6 +754,8 @@ class CleanURLStaticFiles(StaticFiles):
             matched = False
             for ext, (browser, cdn) in _STATIC_CACHE.items():
                 if path.endswith(ext):
+                    if path.replace("\\", "/").lstrip("/") in _SHELL_SCRIPTS:
+                        browser, cdn = _SHELL_CACHE
                     response.headers["Cache-Control"] = browser
                     response.headers["CDN-Cache-Control"] = cdn
                     matched = True

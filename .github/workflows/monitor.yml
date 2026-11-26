@@ -143,15 +143,24 @@ jobs:
             fi
           }
           cb="$(date +%s)$RANDOM"
-          js=$(curl -s --max-time 90 "https://krashimitra.in/ads.js?cb=$cb" || true)
+          # Plain URLs are what visitors get (Cloudflare's copy); the
+          # cache-busted ones are the origin's. 26 Nov 2026: the origin had the
+          # new ads.js while Cloudflare kept the 4 Oct one for every page but
+          # /bhav, so checking only the origin would have stayed green.
           missing=""
-          for mark in "whenHuman(inject)" "liveHost()" "ownerDevice()" "e.isTrusted"; do
-            printf '%s' "$js" | grep -qF "$mark" || missing="$missing $mark"
+          for url in "https://krashimitra.in/ads.js" "https://krashimitra.in/ads.js?cb=$cb"; do
+            js=$(curl -s --max-time 90 "$url" || true)
+            for mark in "whenHuman(inject)" "liveHost()" "ownerDevice()" "e.isTrusted"; do
+              printf '%s' "$js" | grep -qF "$mark" || missing="$missing ${mark}@${url#https://krashimitra.in}"
+            done
           done
-          home=$(curl -s --max-time 90 "https://krashimitra.in/?cb=$cb" || true)
-          leak=$(printf '%s' "$home" | grep -c "pagead/js/adsbygoogle.js" || true)
-          if [ -n "$missing" ] || [ "${leak:-0}" != "0" ]; then
-            alert "OLD AD CODE LIVE — ads.js lacks:${missing:- nothing}; homepage loads adsbygoogle.js directly ${leak:-0}x. Bots get ads = AdSense invalid traffic. Deploy latest main on the Render service holding krashimitra.in, then purge Cloudflare."
+          leak=0
+          for url in "https://krashimitra.in/" "https://krashimitra.in/?cb=$cb"; do
+            n=$(curl -s --max-time 90 "$url" | grep -c "pagead/js/adsbygoogle.js" || true)
+            leak=$(( leak + ${n:-0} ))
+          done
+          if [ -n "$missing" ] || [ "$leak" != "0" ]; then
+            alert "OLD AD CODE LIVE — missing:${missing:- nothing}; homepage loads adsbygoogle.js directly ${leak}x. Bots get ads = AdSense invalid traffic. If only the plain URL is old: Cloudflare > Caching > Purge Everything. If both: deploy latest main on the Render service holding krashimitra.in, then purge."
             exit 1
           fi
-          echo "ad code ok ✅ — guarded ads.js live, no direct AdSense loads on the homepage"
+          echo "ad code ok ✅ — visitors and origin both get the guarded ads.js, no direct AdSense loads on the homepage"
