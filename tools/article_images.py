@@ -396,6 +396,116 @@ IMAGES = {
     # MOP.webp was not reused: it is a branded MOP bag, the wrong product.
     "sop-khad-kya-hai": "Tobacco drying in the tobacco field in Nellore district, Andhra Pradesh PIC 0039.jpg",
     "methi-ki-kheti": "Fenugreek leafs.JPG",
+
+    # ── नवंबर 2026 — UP गेहूं खरीद, UP मोटा अनाज खरीद ─────────────────────
+    # Same rule as up-dhan-kharid-panjikaran: the crop stands in for the
+    # purchase centre. The wheat field is geotagged 28.73 N 78.72 E, the
+    # Moradabad–Sambhal belt of western UP (J ansari, CC BY-SA 4.0, 16:9).
+    # Commons has no free coarse-grain photograph from UP. The file below is
+    # titled "Bajra fields" but the compact oval heads are jowar (sorghum),
+    # not bajra's long candle spike — the page covers jowar too, so it is
+    # used, and the caption names it as jowar in Tadpatri, AP (CC BY 3.0).
+    "up-gehun-kharid-panjikaran": "A Farm of Wheats in India. jpg.jpg",
+    "up-bajra-makka-jowar-kharid": "Bajra fields ,tadpatri,A.P - panoramio.jpg",
+
+    # ── नवंबर 2026 — HD 2967 गेहूं, सर्दी में पशुओं की देखभाल ──────────────
+    # No photograph on Commons is labelled with a wheat variety, so the HD 2967
+    # hero is a Haryana wheat field at earing (Aman Rania, CC0, Feb 2024) and
+    # the caption says the variety is not recorded. The winter-care hero is a
+    # Birbhum village on a foggy December morning, cattle tied on straw
+    # (Gangulybiswarup, CC BY 4.0, 9 Dec 2024).
+    "hd-2967-gehun-kisme": "Wheat fields IN Haryana.jpg",
+    "sardi-me-pashuon-ki-dekhbhal": "Daily Life Of Santal Village Bishnubati On A Dull Winter Day - Birbhum 2024-12-09 03898.jpg",
+
+    # ── दिसंबर 2026 — गेहूं में पीलापन, टमाटर की खेती ──────────────────────
+    # No free photograph of a deficiency-yellowed Indian wheat field exists on
+    # Commons, so the peelapan hero is young wheat in irrigation basins
+    # (Udaipur, Rajasthan, CC BY-SA 4.0) and the caption says it shows no
+    # particular deficiency. The tomato hero is a bamboo-staked tomato field in
+    # Chamarajanagar, Karnataka (CC BY-SA 3.0).
+    "gehun-me-peelapan": "Wheat field 3.jpg",
+    "tamatar-ki-kheti": "Tomato farm Chamarajanagar District IMG20170828084351.jpg",
+    # Round 2: no free photograph of a north-Indian capsicum field exists on
+    # Commons, so the shimla-mirch hero is a single bell pepper plant whose
+    # location is not recorded, and the caption says so. The sheep hero is a
+    # shepherd with his flock in Tonk district, Rajasthan, the Malpura breed's
+    # home (ILRI / Stevie Mann, CC BY 2.0).
+    "shimla-mirch-ki-kheti": "Bell pepper plant 01.jpg",
+    "bhed-palan": "ILRI, Stevie Mann - Shepherd in Rajasthan, India.jpg",
+    # Round 3: cauliflower harvest in Himachal Pradesh, a basket of fresh
+    # curds with the crop behind (CC BY-SA 2.0).
+    "phool-gobhi-ki-kheti": "NP Himachal Pradesh 82 (6348262464).jpg",
+
+    # ── दिसंबर 2026 — दिसंबर में कौन सी सब्जी, स्ट्रॉबेरी की खेती ──────────
+    # No free photograph of a winter vegetable plot in the northern plains was
+    # found, so the December hero is a radish field in Hullathy, the Nilgiris,
+    # Tamil Nadu, shot in November 2024 (CC BY-SA 4.0); the caption names the
+    # place. The strawberry hero is a farm at Lambasingi near Visakhapatnam,
+    # Andhra Pradesh (CC BY-SA 4.0).
+    "december-me-kaun-si-sabji-lagaye": "Radish Field Hullathy Nov24 A7CR 05179.jpg",
+    "strawberry-ki-kheti": "Strawberry farm in Lambasinghi.jpg",
+
+    # ── दिसंबर 2026 — देसी गाय की नस्लें, पपीते की खेती ──────────────────────
+    # The breed hero is a side view of a Gir bull showing the domed forehead,
+    # pendant leaf-like ears and hump (Pavanaja, CC BY-SA 3.0); the caption
+    # names the breed and no place, because the file page states none. The
+    # papaya hero is a dense bunch of unripe fruit on the trunk (Thamizhpparithi
+    # Maari, CC BY-SA 3.0).
+    "desi-gaay-ki-nasl": "Gir 02.JPG",
+    "papita-ki-kheti": "A unripened Papaya bunch.jpg",
+
+    # ── दिसंबर 2026 — बेर, किन्नू ────────────────────────────────────────────
+    # Ber: green fruit on a tree at the BSI garden, Jodhpur (CC BY-SA 4.0).
+    # Kinnow: a single ripe fruit on the branch (SirSadiq, CC BY 3.0); the file
+    # page names no place, so the caption names none.
+    "ber-ki-kheti": "Ziziphus mauritiana-BSI-jodhpur-India.JPG",
+    "kinnow-ki-kheti": "Harvest Kinnow.jpg",
+
+    # ── दिसंबर 2026 — गन्ने की पेड़ी, अमरूद की खेती ─────────────────────────
+    # The ratoon hero is a cane harvest in Mandya, Karnataka showing fresh
+    # stubble, some burnt stubble and standing cane (Timothy A. Gonsalves,
+    # CC BY-SA 4.0); the caption says we do not advise burning trash. No free
+    # photograph of a north-Indian guava orchard was found, so the guava hero
+    # is fruit on a tree at Kadavoor, Kerala (Jeevan Jose, CC BY-SA 4.0), and
+    # the caption says the variety is not recorded.
+    "ganna-pedi-prabandhan": "Harvesting Sugarcane Doddagowdana Koppalu Aug24 A7CR 02231.jpg",
+    "amrud-ki-kheti": "Psidium guajava at Kadavoor.jpg",
+
+    # ── दिसंबर 2026 — गेंदे की खेती, लौकी की खेती ───────────────────────────
+    # The marigold hero is a flowering field at Narpala, Anantapur district,
+    # Andhra Pradesh (Panoramio, CC BY 3.0). The bottle-gourd hero is a fruit
+    # hanging on the vine in an Andhra Pradesh field (CC BY-SA 4.0); the other
+    # Commons lauki photographs were 720px wide, under the 900px floor.
+    "genda-phool-ki-kheti": "MARIGOLD FIELDS NARPALA AP - panoramio.jpg",
+    "lauki-ki-kheti": "Bottle gourd in andhra farm.jpg",
+
+    # ── दिसंबर 2026 — आंवला, नींबू ───────────────────────────────────────────
+    # No free photograph of a north-Indian aonla orchard was found; the aonla
+    # hero is a fruiting tree at the National Tree Fair, Dhaka (Salim_Khandoker,
+    # CC BY-SA 3.0) and the caption says so. The lime hero is kagzi-type acid
+    # lime on a tree at Kadavoor, Kerala (Jeevan Jose, CC BY-SA 4.0).
+    "aonla-ki-kheti": "Amla in Bangladesh 6.jpg",
+    "nimbu-ki-kheti": "Citrus aurantiifolia at Kadavoor.jpg",
+    # Isabgol hero: a Plantago ovata field (sarangib, CC0); the file page gives no place, so the caption names none.
+    "isabgol-ki-kheti": "Sarangib-isabgol-4922201 1280.jpg",
+
+    # ── दिसंबर 2026 — पालक की खेती ──────────────────────────────────────────
+    # No free photograph of an Indian palak field was found; the hero is a
+    # palak plant shown at the Lalbagh flower show, Bangalore, January 2012
+    # (CC BY-SA 3.0), and the caption says where it was.
+    "palak-ki-kheti": "Palak - spinach plant from lalbagh 2348.JPG",
+
+    # ── दिसंबर 2026 — भिंडी की खेती ─────────────────────────────────────────
+    # A tender okra pod on the plant with a flower bud above, from an Indian
+    # (Konkani-named) series by Dinesh Valke (CC BY-SA 2.0). Not the same file
+    # as the bhindi-pila-mozek hero.
+    "bhindi-ki-kheti": "Bhende (Konkani- भेंडे) (6140834994).jpg",
+
+    # ── दिसंबर 2026 — तरबूज की खेती ─────────────────────────────────────────
+    # A young watermelon on the vine at Mundagampady, Yercaud, Salem district,
+    # Tamil Nadu (Yercaud-elango, CC BY-SA 4.0). Chosen over a sharper field
+    # photo from Iran because the guide prefers Indian subject matter.
+    "tarbooz-ki-kheti": "Citrullus lanatus-2-mundagampady-yercaud-salem-India.jpg",
 }
 
 # In-body illustrations on the hand-written articles.

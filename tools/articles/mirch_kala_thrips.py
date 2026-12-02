@@ -296,6 +296,8 @@ ARTICLE = {
     },
 
     "related": [
+        (f"{SITE}/articles/shimla-mirch-ki-kheti", "#15803d", "🫑", "शिमला मिर्च · फसल गाइड",
+         "शिमला मिर्च की खेती — मैदान में कब लगाएँ, नर्सरी और पॉलीहाउस"),
         (f"{SITE}/articles/lahsun-thrips-baingani-dhabba", "#7c3aed", "🧄", "लहसुन · कीट-रोग",
          "लहसुन-प्याज़ में थ्रिप्स और बैंगनी धब्बा — पहचान और सही दवा"),
         (f"{SITE}/articles/chilli-guide-karnataka", "#b91c1c", "🌶️", "मिर्च · फसल गाइड",

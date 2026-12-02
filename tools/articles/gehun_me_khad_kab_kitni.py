@@ -181,6 +181,7 @@ BODY = r"""
       </tbody>
     </table>
     <p>इनकी मात्रा भी मृदा स्वास्थ्य कार्ड या KVK से लें — कार्ड पर जिंक, गंधक और बोरॉन जैसे सूक्ष्म तत्वों की कमी अलग से लिखी होती है।</p>
+    <p>खड़ी फसल पीली पड़ रही है? हर पीलापन खाद की कमी नहीं होता — पहले कारण पहचानें: <a href="https://krashimitra.in/articles/gehun-me-peelapan">गेहूं में पीलापन — 8 कारण और खेत में पहचान</a>।</p>
     <div class="tip-box tip">
       <span class="tip-icon">💡</span>
       <div class="tip-content">

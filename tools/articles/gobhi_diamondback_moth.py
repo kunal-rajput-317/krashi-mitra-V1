@@ -328,6 +328,8 @@ ARTICLE = {
     },
 
     "related": [
+        (f"{SITE}/articles/phool-gobhi-ki-kheti", "#4d7c0f", "🥦", "गोभी · फसल गाइड",
+         "फूलगोभी की खेती — मौसम के हिसाब से किस्म, नर्सरी और विकार"),
         (f"{SITE}/articles/matar-ki-kheti", "#16a34a", "🟢", "रबी सब्ज़ी",
          "मटर की खेती — जल्दी किस्म से ऊंचा भाव कैसे पकड़ें"),
         (f"{SITE}/articles/sarso-mahu-chepa", "#eab308", "🐜", "सरसों · कीट",
