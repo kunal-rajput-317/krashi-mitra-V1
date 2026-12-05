@@ -1161,7 +1161,19 @@ def _mkt_ident(commodity, market, variety, grade) -> tuple:
 
 
 def _district_series(prices: list, end_iso: str, today_avg) -> list[int]:
+    """The district's daily average as a plain list — see _district_daily."""
+    d = _district_daily(prices, end_iso, today_avg)
+    return d["series"] if d else []
+
+
+def _district_daily(prices: list, end_iso: str, today_avg) -> dict | None:
     """The district's own average modal price, one point per calendar day.
+
+    Returns {"days": [date…], "series": [int…], "reported": {date…}} or None.
+    `reported` is the set of days on which at least one of the page's
+    line-items actually filed a rate; every other day's point is the carried
+    rate described below, so the history table can say "रिपोर्ट नहीं" for it
+    rather than print a number nobody traded.
 
     This used to be `max(sparks, key=len)` — the single mandi+variety with the
     longest run of reports, drawn under a heading naming the whole district.
@@ -1207,11 +1219,11 @@ def _district_series(prices: list, end_iso: str, today_avg) -> list[int]:
             order.append(k)
         latest[k] = m
     if not latest or not today_avg:
-        return []
+        return None
     try:
         end = date.fromisoformat(end_iso)
     except (TypeError, ValueError):
-        return []                       # no reported date → nothing to date a chart by
+        return None                     # no reported date → nothing to date a chart by
 
     state    = prices[0].get("state") or ""
     district = prices[0].get("district") or ""
@@ -1233,7 +1245,7 @@ def _district_series(prices: list, end_iso: str, today_avg) -> list[int]:
                       .all())
         except Exception as exc:
             logger.warning("district trend query failed (%s, %s): %s", district, state, exc)
-            return []
+            return None
         finally:
             db.close()
 
@@ -1245,11 +1257,11 @@ def _district_series(prices: list, end_iso: str, today_avg) -> list[int]:
 
     obs = {d for hist in seen.values() for d in hist}
     if len(obs) < 2:
-        return []                       # a single reporting day is not a trend
+        return None                     # a single reporting day is not a trend
     start = min(obs)                    # start where the data does — never pad
     span  = (end - start).days          # a flat lead-in onto the front of the line
     if span < 2:
-        return []                       # _chart needs three points to say anything
+        return None                     # _chart needs three points to say anything
 
     days = [start + timedelta(days=i) for i in range(span + 1)]
     cols = []
@@ -1276,9 +1288,9 @@ def _district_series(prices: list, end_iso: str, today_avg) -> list[int]:
         vals = [c[i] for c in cols if c[i]]
         series.append(round(sum(vals) / len(vals)) if vals else None)
     if any(v is None for v in series):
-        return []
+        return None
     series[-1] = today_avg              # the chart ends on the number in the panel
-    return series
+    return {"days": days, "series": series, "reported": obs | {end}}
 
 
 def _stats(prices: list) -> dict:
@@ -1602,7 +1614,7 @@ _WA_ICON = ('<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
 _WA_NUMBER = "919870951001"
 
 
-def _next_update() -> str:
+def _next_update(bell_below: bool = False) -> str:
     """The one line that gives a finished page a tomorrow.
 
     A price page answers the question completely and then has nothing left to
@@ -1616,13 +1628,17 @@ def _next_update() -> str:
     If that schedule changes, change this sentence with it — a promised
     update that does not arrive is worse than no promise."""
     from backend.services.mandi_scheduler import ALL_DAY
+    # The tier-4 price board puts the 🔔 in the tray BELOW this line, so the
+    # sentence must point down there, not "ऊपर".
+    where = ("नीचे 🔔 दबाएं या WhatsApp चुनें" if bell_below
+             else "ऊपर 🔔 दबाएं या नीचे WhatsApp चुनें")
     if ALL_DAY:
         return ('<p class="next-up">🕗 <b>कल का भाव</b> कल सुबह 8 बजे से — '
                 'दिन भर अपडेट होता रहता है। भाव बदलते ही पता चले, '
-                'इसके लिए ऊपर 🔔 दबाएं या नीचे WhatsApp चुनें।</p>')
+                f'इसके लिए {where}।</p>')
     return ('<p class="next-up">🕗 <b>नया भाव</b> रोज़ रात 11 बजे के बाद — '
             'दिन भर की मंडियों का। भाव बदलते ही पता चले, '
-            'इसके लिए ऊपर 🔔 दबाएं या नीचे WhatsApp चुनें।</p>')
+            f'इसके लिए {where}।</p>')
 
 
 def _wa_click(event: str, payload: dict) -> str:
@@ -4122,58 +4138,290 @@ def _chart(vals: list[float]) -> str:
 </svg>"""
 
 
-_TREND_JS = """<script>
+# ════════════════════════════════════════════════════════════
+# TIER 4 PRICE HISTORY CARD — "भाव का इतिहास"
+#
+# Replaced the two-view trend card on 6 Dec 2026. Same place on the page and
+# the same two charts, plus the history as TEXT a farmer can read and Google
+# can index: a comparison row (कल / 7 दिन पहले / पिछला महीना / पिछले साल),
+# the daily table under the daily line, a month list and a month × year table.
+#
+# Everything is server-rendered from data we already store — the daily
+# history (MANDI_HISTORY_DAYS) and mandi_price_monthly — so it adds no data
+# source and no storage. The year view used to be fetched by script after the
+# page opened, which is why Google never saw it.
+#
+# Honesty rules, same as the rest of /bhav:
+#   • a day no mandi reported says "रिपोर्ट नहीं" — the carried rate behind the
+#     chart point is never printed as if it were traded that day;
+#   • months are only those on record; a gap stays a gap, and when the record
+#     stops short of last month the card says up to when it runs;
+#   • it is a record of the past: no forecast, no buy/sell call.
+# ════════════════════════════════════════════════════════════
+_HIST_TTL_HIT, _HIST_TTL_MISS = 6 * 3600, 30 * 60
+_hist_cache: dict = {}
+
+
+def _history_months(state: str, district: str, commodity: str) -> list:
+    """mandi_price_monthly rows for the slice, cached in-process.
+
+    Old months never change and a slice is rebuilt rarely, so a 6 h cache keeps
+    this off Neon on all but the first render. A miss queues the slice for the
+    background drain (exactly what the lazy season view did) and is remembered
+    for 30 min so a busy page does not queue it on every hit."""
+    from backend.services.mandi_season_service import get_months, enqueue
+    key = (state, district, commodity)
+    now = time.time()
+    hit = _hist_cache.get(key)
+    if hit and now - hit[0] < (_HIST_TTL_HIT if hit[1] else _HIST_TTL_MISS):
+        return hit[1]
+    try:
+        rows = get_months(state, district, commodity)
+    except Exception as exc:                 # a DB hiccup must not break the page
+        logger.warning("history months read failed (%s, %s): %s", district, state, exc)
+        return hit[1] if hit else []
+    if not rows:
+        try:
+            enqueue(state, district, commodity)
+        except Exception:
+            pass
+    if len(_hist_cache) > 4000:
+        _hist_cache.clear()
+    _hist_cache[key] = (now, rows)
+    return rows
+
+
+def _hi_day(d: date) -> str:
+    return f"{d.day} {_HI_MON_SHORT[d.month - 1]}"
+
+
+def _hi_ym(ym: str) -> str:
+    y, m = ym.split("-")
+    return f"{_HI_MONTHS[int(m) - 1]} {y}"
+
+
+def _history_facts(daily: dict | None, months: list, today_avg, end: date | None) -> dict:
+    """The comparison points, each only where the record really has it.
+    Keys: yday, week (date, value) from reported days; last_month, last_year
+    (ym, median) from the month table."""
+    out: dict = {}
+    if daily and today_avg:
+        days, series, rep = daily["days"], daily["series"], daily["reported"]
+        if len(days) >= 2 and days[-2] in rep:
+            out["yday"] = (days[-2], series[-2])
+        if len(days) >= 8 and days[-8] in rep:
+            out["week"] = (days[-8], series[-8])
+    if months and end:
+        by_ym = {ym: med for ym, _y, _m, med, _n in months if med}
+        pm = (end.replace(day=1) - timedelta(days=1))
+        lm = f"{pm.year:04d}-{pm.month:02d}"
+        ly = f"{end.year - 1:04d}-{end.month:02d}"
+        if lm in by_ym:
+            out["last_month"] = (lm, int(by_ym[lm]))
+        if ly in by_ym:
+            out["last_year"] = (ly, int(by_ym[ly]))
+    return out
+
+
+def _history_faqs(facts: dict, hi: str, d_hi: str, today_avg) -> list[tuple[str, str]]:
+    """FAQ pairs answered from the history card — so the FAQPage JSON-LD only
+    states what the card visibly shows."""
+    out = []
+    if "yday" in facts and today_avg:
+        d, v = facts["yday"]
+        diff = today_avg - v
+        now = ("आज भी लगभग उतना ही है" if abs(diff) < 1
+               else f"आज ₹{abs(diff):,} {'ज़्यादा' if diff > 0 else 'कम'} है")
+        out.append((f"कल {d_hi} में {hi} का भाव क्या था?",
+                    f"{d.day} {_HI_MONTHS[d.month - 1]} {d.year} को {d_hi} की मंडियों में "
+                    f"{hi} का औसत भाव ₹{v:,} प्रति क्विंटल था — {now}।"))
+    if "last_year" in facts:
+        ym, v = facts["last_year"]
+        out.append((f"पिछले साल {_HI_MONTHS[int(ym[5:]) - 1]} में {d_hi} में {hi} का भाव क्या था?",
+                    f"{_hi_ym(ym)} में {d_hi} की मंडियों में {hi} का आम (मीडियन) भाव "
+                    f"₹{v:,} प्रति क्विंटल था। स्रोत: भारत सरकार का Agmarknet रिकॉर्ड (data.gov.in)।"))
+    return out
+
+
+_HIST_JS = """<script>
 (function(){
   var c=document.getElementById('km-trend');if(!c)return;
-  var tabs=c.querySelector('.trend-tabs'),pd=c.querySelector('[data-p="d"]'),
-      py=c.querySelector('[data-p="y"]');
-  function show(t){
-    tabs.querySelectorAll('button').forEach(function(b){
-      b.setAttribute('aria-selected',b.getAttribute('data-t')===t?'true':'false');});
-    if(pd)pd.hidden=(t!=='d');
-    py.hidden=(t!=='y');
-  }
+  var tabs=c.querySelector('.trend-tabs');if(!tabs)return;
   tabs.addEventListener('click',function(e){
-    var b=e.target.closest('button[data-t]');if(b)show(b.getAttribute('data-t'));});
-  document.addEventListener('DOMContentLoaded',function(){
-    fetch(__URL__).then(function(r){return r.json();}).then(function(d){
-      if(!(d&&d.ok&&d.html))return;
-      py.innerHTML=d.html;
-      if(pd){tabs.hidden=false;}else{py.hidden=false;c.hidden=false;}
-    }).catch(function(){});
+    var b=e.target.closest('button[data-t]');if(!b)return;
+    var t=b.getAttribute('data-t');
+    tabs.querySelectorAll('button').forEach(function(x){
+      x.setAttribute('aria-selected',x===b?'true':'false');});
+    c.querySelectorAll('.trend-pane').forEach(function(p){
+      p.hidden=(p.getAttribute('data-p')!==t);});
   });
 })();
 </script>"""
 
 
-def _trend_card(crop_hi: str, place_hi: str, chart_svg: str, n_days: int,
-                season_url: str) -> str:
-    """ONE trend card for the tier-4 page, with a two-way switch:
+def _history_card(*, crop_hi: str, place_hi: str, daily: dict | None, months: list,
+                  facts: dict, today_avg, end: date | None) -> str:
+    """The "भाव का इतिहास" card. Renders nothing when there is no history at all."""
+    def money(v):
+        return f"₹{v:,}"
 
-      रोज़ का भाव  — the daily district line (_chart), drawn server-side;
-      साल भर का   — the multi-year monthly calendar + "पिछले साल इसी महीने",
-                    fetched lazily from /bhav/api/season/…?embed=1.
+    def move(now, then):
+        if not (now and then):
+            return ""
+        d = now - then
+        if abs(d) < 1:
+            return '<span class="hd flat">≈</span>'
+        return (f'<span class="hd {"up" if d > 0 else "dn"}">'
+                f'{"▲" if d > 0 else "▼"} ₹{abs(d):,}</span>')
 
-    These used to be two stacked cards that both called themselves "रुझान",
-    which on a phone read as the same thing twice. The switch only appears
-    once BOTH views have something to show — a switch with one working side is
-    a control that does nothing. With no daily line the card stays hidden
-    until the yearly view arrives, and stays hidden if that is empty too.
-    """
-    daily = (f'<div class="trend-pane" data-p="d" role="tabpanel">{chart_svg}'
-             f'<p class="trend-cap">पिछले {n_days} दिन · हर दिन {escape(place_hi)} की '
-             f'मंडियों का औसत भाव</p></div>'
-             if chart_svg else "")
-    hidden = "" if chart_svg else " hidden"
-    return (f'<section class="card-w trend" id="km-trend"{hidden}>'
-            f'<div class="card-w-h"><h2>📈 {escape(crop_hi)} भाव का रुझान</h2>'
+    # ── comparison row ──
+    cmp_items = []
+    if "yday" in facts:
+        d, v = facts["yday"]
+        cmp_items.append((f"कल ({_hi_day(d)})", v))
+    if "week" in facts:
+        d, v = facts["week"]
+        cmp_items.append((f"7 दिन पहले ({_hi_day(d)})", v))
+    if "last_month" in facts:
+        ym, v = facts["last_month"]
+        cmp_items.append((f"पिछला महीना ({_HI_MONTHS[int(ym[5:]) - 1]})", v))
+    if "last_year" in facts:
+        ym, v = facts["last_year"]
+        cmp_items.append((f"पिछले साल {_HI_MONTHS[int(ym[5:]) - 1]}", v))
+    strip = ""
+    if cmp_items and today_avg:
+        strip = ('<div class="hcmp"><div class="hcmp-w"><span class="k">आज · औसत</span>'
+                 f'<span class="v">{money(today_avg)}</span></div>'
+                 + "".join(f'<div><span class="k">{escape(k)}</span><span class="v">{money(v)}</span>'
+                           f'{move(today_avg, v)}</div>' for k, v in cmp_items)
+                 + '</div>')
+
+    panes, tabs = [], []
+
+    # ── daily: the line + the table under it ──
+    if daily:
+        days, series, rep = daily["days"], daily["series"], daily["reported"]
+        rows, prev = [], None
+        for d, v in zip(days, series):
+            if d in rep:
+                ch = ("—" if prev is None else
+                      '<span class="flat">0</span>' if v == prev else
+                      f'<span class="{"up" if v > prev else "dn"}">{"+" if v > prev else "−"}{abs(v - prev):,}</span>')
+                rows.append(f'<tr><td>{_hi_day(d)}</td><td>{money(v)}</td><td>{ch}</td></tr>')
+                prev = v
+            else:
+                rows.append(f'<tr><td>{_hi_day(d)}</td><td class="gap" colspan="2">रिपोर्ट नहीं</td></tr>')
+        rows.reverse()
+        if rows:
+            rows[0] = rows[0].replace("<tr>", '<tr class="now">', 1)
+        n = len(series)
+        tabs.append(("d", f"पिछले {n} दिन"))
+        panes.append(("d", f'{_chart(series)}'
+                      f'<p class="trend-cap">पिछले {n} दिन · हर दिन {escape(place_hi)} की '
+                      f'मंडियों का औसत भाव</p>'
+                      '<div class="htw"><table class="htab"><thead><tr><th>तारीख</th><th>औसत भाव</th>'
+                      f'<th>बदलाव</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'))
+
+    # ── months on record ──
+    recorded = [(ym, int(med)) for ym, _y, _m, med, _n in months if med]
+    upto = ""
+    if recorded and end:
+        last_ym = recorded[-1][0]
+        pm = end.replace(day=1) - timedelta(days=1)
+        if last_ym < f"{pm.year:04d}-{pm.month:02d}":
+            upto = f" · रिकॉर्ड {_hi_ym(last_ym)} तक"
+    if len(recorded) >= 3:
+        recent = recorded[-13:]
+        lo = min(v for _, v in recent)
+        hi_v = max(v for _, v in recent)
+        span = (hi_v - lo) or 1
+        bars = "".join(
+            f'<li><span class="m">{_HI_MON_SHORT[int(ym[5:]) - 1]} {ym[2:4]}</span>'
+            f'<span class="t"><i style="width:{12 + (v - lo) / span * 88:.0f}%"></i></span>'
+            f'<span class="v">{money(v)}</span></li>' for ym, v in reversed(recent))
+        tabs.append(("m", "हर महीना"))
+        panes.append(("m", f'<ul class="hbars">{bars}</ul>'
+                      f'<p class="trend-cap">हर महीने का आम (मीडियन) भाव, नया ऊपर{upto}</p>'))
+
+    # ── year × month ──
+    from backend.services.mandi_season_service import summarize
+    summ = summarize(months) if months else None
+    years = sorted({int(ym[:4]) for ym, _ in recorded})[-5:]
+    if summ and len(years) >= 2:
+        by = {ym: v for ym, v in recorded}
+        now_m = end.month if end else 0
+        best, worst = summ.get("best"), summ.get("worst")
+        chart = _season_chart(summ["by_month"], now_m,
+                              best[0] if best else 0, worst[0] if worst else 0)
+        head = "".join(f"<th>{y}</th>" for y in years)
+        body = "".join(
+            f'<tr{" class=" + chr(34) + "now" + chr(34) if m == now_m else ""}>'
+            f'<td>{_HI_MONTHS[m - 1]}</td>'
+            + "".join(f'<td>{by[f"{y:04d}-{m:02d}"]:,}</td>' if f"{y:04d}-{m:02d}" in by
+                      else '<td class="gap">—</td>' for y in years)
+            + "</tr>" for m in range(1, 13))
+        facts_html = ""
+        if best and worst and best[0] != worst[0]:
+            facts_html = (f'<ul class="season-facts"><li><span class="sl-k">सबसे ऊंचा भाव आमतौर पर</span>'
+                          f'<span class="sl-v up">{_HI_MONTHS[best[0] - 1]} — {money(best[1])}</span></li>'
+                          f'<li><span class="sl-k">सबसे कम भाव आमतौर पर</span>'
+                          f'<span class="sl-v dn">{_HI_MONTHS[worst[0] - 1]} — {money(worst[1])}</span></li></ul>')
+        tabs.append(("y", "साल-दर-साल"))
+        panes.append(("y", f'{chart}'
+                      f'<p class="trend-cap">हर महीने का आम भाव · पिछले {summ["years"]} साल का सरकारी रिकॉर्ड</p>'
+                      f'<div class="htw"><table class="htab hyr"><thead><tr><th>महीना</th>{head}</tr></thead>'
+                      f'<tbody>{body}</tbody></table></div>'
+                      f'<p class="trend-cap">₹/क्विंटल, हर महीने का आम (मीडियन) भाव · — = रिकॉर्ड नहीं{upto}</p>'
+                      f'{facts_html}'))
+
+    if not panes and not strip:
+        return ""
+
+    tab_html = ""
+    if len(panes) >= 2:
+        tab_html = ('<div class="trend-tabs ht' + str(len(panes)) + '" role="tablist" aria-label="भाव का इतिहास">'
+                    + "".join(f'<button type="button" role="tab" aria-selected="{"true" if i == 0 else "false"}" '
+                              f'data-t="{t}">{escape(lbl)}</button>' for i, (t, lbl) in enumerate(tabs))
+                    + '</div>')
+    pane_html = "".join(f'<div class="trend-pane" data-p="{t}" role="tabpanel"{" hidden" if i else ""}>{h}</div>'
+                        for i, (t, h) in enumerate(panes))
+    return (f'<section class="card-w trend" id="km-trend">'
+            f'<div class="card-w-h"><h2>📈 {escape(crop_hi)} भाव का इतिहास</h2>'
             f'<em>{escape(place_hi)} · ₹/क्विंटल</em></div>'
-            f'<div class="trend-tabs" role="tablist" aria-label="भाव का रुझान" hidden>'
-            f'<button type="button" role="tab" aria-selected="true" data-t="d">रोज़ का भाव</button>'
-            f'<button type="button" role="tab" aria-selected="false" data-t="y">साल भर का</button>'
-            f'</div>{daily}'
-            f'<div class="trend-pane" data-p="y" role="tabpanel" hidden></div>'
-            f'</section>' + _TREND_JS.replace("__URL__", _json.dumps(season_url)))
+            f'{strip}{tab_html}{pane_html}'
+            '<p class="season-note">स्रोत: भारत सरकार का Agmarknet (data.gov.in)। यह पुराना सरकारी '
+            'रिकॉर्ड है — आगे के भाव का अनुमान नहीं। हर साल मौसम, आवक और मांग से भाव बदलता है।</p>'
+            f'</section>' + (_HIST_JS if tab_html else ""))
+
+
+_HIST_CSS = """
+.trend-tabs.ht3{grid-template-columns:repeat(3,1fr)}
+.trend-tabs.ht3 button{font-size:12.5px}
+.hcmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0 12px}
+.hcmp>div{background:var(--cream);border:1px solid var(--border);border-radius:10px;padding:7px 10px;min-width:0}
+.hcmp .hcmp-w{grid-column:1/-1}
+.hcmp .k{display:block;font-size:11px;color:var(--text-soft);line-height:1.3}
+.hcmp .v{font-size:15px;font-weight:800;color:var(--text-dark);font-variant-numeric:tabular-nums}
+.hcmp .hd{font-size:11px;font-weight:700;margin-left:5px}
+.hcmp .up,.htab .up{color:#1b7a3d}.hcmp .dn,.htab .dn{color:#c0392b}.hcmp .flat,.htab .flat{color:var(--text-soft)}
+.htw{overflow-x:auto;margin-top:10px;border:1px solid var(--border);border-radius:10px}
+.htab{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.htab th,.htab td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}
+.htab th:first-child,.htab td:first-child{text-align:left}
+.htab thead th{background:var(--cream);font-size:11.5px;color:var(--text-mid);font-weight:700}
+.htab tbody tr:last-child td{border-bottom:0}
+.htab td.gap{color:var(--text-soft);font-style:italic;font-size:12px}
+.htab tr.now td{background:#fff7e0;font-weight:700}
+.hyr td,.hyr th{padding:6px 8px;font-size:12px}
+.hbars{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:5px}
+.hbars li{display:grid;grid-template-columns:62px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:12.5px}
+.hbars .m{color:var(--text-mid)}
+.hbars .t{height:11px;border-radius:6px;background:var(--cream);overflow:hidden}
+.hbars .t i{display:block;height:100%;border-radius:6px;background:var(--green-light)}
+.hbars li:first-child .t i{background:var(--amber)}
+.hbars .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+"""
+
 
 
 def _sparkline(points: list[str]) -> str:
@@ -5466,7 +5714,8 @@ def sponsor_redirect(sponsor_id: str, request: Request, background: BackgroundTa
     return RedirectResponse(row["url"], status_code=302)
 
 
-def _net_price_cta(hi: str, cs: str = "", state: str = "", district: str = "") -> str:
+def _net_price_cta(hi: str, cs: str = "", state: str = "", district: str = "",
+                   short: bool = False) -> str:
     """Compact button linking into the net-price calculator — sits beside the
     WhatsApp share button (answer panel) or in a cta-row. No rupee figures, so
     it's safe in the cached SEO HTML and passes link equity to the hub that owns
@@ -5483,6 +5732,9 @@ def _net_price_cta(hi: str, cs: str = "", state: str = "", district: str = "") -
         c = district_geo.coord_for(state, district)
         if c:
             q += f"&lat={c[0]}&lon={c[1]}&place={quote(district)}"
+    if short:   # the half-width tray button on the tier-4 price board
+        return (f'<a class="btn btn-np" href="/bhav/net-price{q}">'
+                f'<span>🚜 नेट भाव<small>भाड़ा जोड़कर</small></span></a>')
     return (f'<a class="btn btn-np" href="/bhav/net-price{q}">'
             f'🚜 {escape(hi)} — भाड़ा जोड़कर नेट भाव देखें</a>')
 
@@ -8395,9 +8647,11 @@ def _api_season(c_slug: str, s_slug: str, d_slug: str, embed: int = 0):
     miss it queues the slice for the background drain and renders nothing,
     so a page view can never wait on (or spend quota at) an external API.
 
-    embed=1 returns just the inside of the "साल भर का" view of the trend card
-    (see _trend_card): no card, no heading of its own. Without it, the old
-    standalone card — still what HTML cached before the trend card asks for.
+    embed=1 returns just the inside of the "साल भर का" view of the old trend
+    card: no card, no heading of its own. Without it, the older standalone
+    card. New pages no longer call this — the history card (_history_card,
+    6 Dec 2026) renders the year view in the HTML — but pages cached at the
+    edge before that still do, so it stays.
     """
     from backend.services.mandi_season_service import get_summary, enqueue
 
@@ -8738,6 +8992,225 @@ def _state_page(idx: dict, cs: str, commodity: str, ss: str) -> HTMLResponse:
 # ════════════════════════════════════════════════════════════
 # TIER 4 — /bhav/{crop}/{state}/{district} : the prices
 # ════════════════════════════════════════════════════════════
+# ════════════════════════════════════════════════════════════
+# TIER 4 PRICE BOARD — the top of /bhav/{crop}/{state}/{district}
+#
+# Replaced the green "answer" panel on 5 Dec 2026 (owner's pick from the
+# mock-ups): a mandi rate board (slate in a wooden frame, the way prices are
+# chalked up inside a mandi) under the crop photo, a chalk note for the
+# signal + next-update line, and a wooden "tray" holding the actions, with the
+# satellite map promoted to a card of its own. The crop/state/mandi switchers
+# moved above it. Every number, date and sentence is the one the old panel
+# printed; only the layout changed. Other tiers keep the green panel.
+#
+# Scoped under .kb so nothing here can restyle the shared .answer/.ctl rules
+# the other tiers use. Labels use Noto Serif Devanagari (already self-hosted),
+# not a handwriting font: a new Devanagari face would add ~100 KB to every
+# first visit for a look the serif gets close to.
+# ════════════════════════════════════════════════════════════
+_BOARD_CSS = """
+.kb-ctl .ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 10px}
+.kb-ctl .ctl-f{min-width:0;padding:6px 9px;gap:1px;background:#fffaf0;border-color:#e2d3b2}
+.kb-ctl .ctl-f span{font-size:9.5px}
+.kb-ctl .ctl-f select{font-size:13.5px;color:#3b2a14;text-overflow:ellipsis}
+.kb-head h1{font-size:21px;color:var(--green-dark);margin:0;line-height:1.3}
+.kb-head p{margin:2px 0 0;font-size:12px;color:var(--text-soft)}
+.kb{margin:10px 0 0}
+.kb-frame{background:linear-gradient(135deg,#7a5a34,#5b4024 60%,#7a5a34);border-radius:16px 16px 6px 6px;
+padding:7px 7px 0;box-shadow:0 6px 18px rgba(40,25,10,.22)}
+.kb-board{position:relative;overflow:hidden;border-radius:10px;color:#eef3ea;padding:12px 14px 11px;
+background:radial-gradient(ellipse at 20% 15%,rgba(255,255,255,.06),transparent 45%),#1f2b25;
+box-shadow:inset 0 0 26px rgba(0,0,0,.45)}
+.kb-strip{position:relative;height:104px;margin:-12px -14px 8px;border-bottom:3px solid #5b4024;background:#3d5a3a}
+.kb-strip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kb-strip::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(31,43,37,.92))}
+.kb-strip b,.kb-title{font-family:var(--font-serif);font-weight:700;color:#fff}
+.kb-strip b{position:absolute;left:14px;bottom:7px;z-index:1;font-size:20px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.kb-title{display:block;font-size:20px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px dashed rgba(238,243,234,.3)}
+.kb-date{text-align:right;font-family:var(--font-serif);font-size:12.5px;opacity:.8;margin-bottom:2px}
+.kb-rows{list-style:none;margin:0;padding:0}
+.kb-rows li{display:flex;align-items:baseline;gap:7px;padding:2px 0}
+.kb-rows .k{white-space:nowrap;font-family:var(--font-serif);font-size:15px}
+.kb-rows .dt{flex:1;min-width:8px;border-bottom:2px dotted rgba(238,243,234,.28);transform:translateY(-5px)}
+.kb-rows .v{white-space:nowrap;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.kb-rows .kb-main .k{font-size:17px}
+.kb-rows .kb-main .v{font-size:32px;color:#ffe08a;letter-spacing:-.5px;line-height:1.15}
+.kb-rows .kb-main small{font-size:11.5px;font-weight:600;color:#eef3ea;opacity:.8;letter-spacing:0}
+.kb-rows .up{color:#a6f0bf}.kb-rows .dn{color:#ffb4a8}
+.kb-foot{font-size:11.5px;opacity:.72;margin-top:6px;line-height:1.45}
+.kb-note{border-top:1px dashed rgba(238,243,234,.3);margin-top:9px;padding-top:7px}
+.kb-note .answer-signal{margin:0;padding:0;background:none;border:0;max-width:none;gap:8px;align-items:flex-start}
+.kb-note .as-txt b{font-family:var(--font-serif);color:#ffe08a;font-size:15px}
+.kb-note .as-sub{color:rgba(238,243,234,.82);font-size:12px}
+.kb-note .next-up{margin:6px 0 0;padding:0;background:none;border:0;color:rgba(238,243,234,.72);font-size:11.5px}
+.kb-note .next-up b{color:#eef3ea}
+.kb-tray{background:linear-gradient(180deg,#8a6640,#5b4024);margin:0 -7px;border-radius:0 0 12px 12px;
+padding:10px 10px 11px;display:grid;gap:9px;box-shadow:inset 0 3px 4px rgba(0,0,0,.35)}
+.kb-r1{display:flex;gap:8px;align-items:center}
+.kb-r1 .answer-share{flex:1;justify-content:center;margin:0;padding:11px 14px}
+.kb-bellwrap{position:relative;flex:0 0 auto}
+.kb-bellwrap .bhav-bell{position:static;padding:11px;background:linear-gradient(180deg,#f3e3c3,#e2c492);
+color:#3b2a14;border:1px solid #b88f57;box-shadow:0 2px 0 #9c7443}
+.kb-bellwrap .bhav-bell .bb-txt{display:none}
+.kb-bellwrap .bhav-bell.on{background:var(--amber);border-color:var(--amber)}
+.kb-bellwrap .bell-tip{top:52px;right:0}
+.kb-map{display:grid;grid-template-columns:116px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;
+text-align:left;font:inherit;cursor:pointer;color:#3b2a14;padding:6px 12px 6px 6px;border-radius:14px;
+background:linear-gradient(180deg,#f3e3c3,#e2c492);border:1px solid #b88f57;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 0 #9c7443}
+.kb-map:active{transform:translateY(1px);box-shadow:0 1px 0 #9c7443}
+.kb-map-pv{display:block;height:64px;border-radius:9px;overflow:hidden;border:2px solid #fff;
+box-shadow:0 1px 3px rgba(0,0,0,.25);background:#3d5a3a}
+.kb-map-pv svg{display:block;width:100%;height:100%}
+.kb-map-t b{display:block;font-size:14px;line-height:1.25}
+.kb-map-t small{font-size:11px;color:#6b5a44}
+.kb-sat{display:inline-block;font-size:9.5px;font-weight:800;background:#0077b6;color:#fff;border-radius:999px;padding:0 6px;margin-left:3px}
+.kb-map-go{width:18px;height:18px;color:#5b4024}
+.kb-ping{transform-box:fill-box;transform-origin:center;animation:kbPing 1.8s cubic-bezier(0,0,.2,1) 3}
+@keyframes kbPing{0%{transform:scale(1);opacity:.85}80%,100%{transform:scale(3.2);opacity:0}}
+@media(prefers-reduced-motion:reduce){.kb-ping{animation:none;opacity:0}}
+.kb-r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kb-wood,.kb-r2 .btn-np{display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;
+font:inherit;font-size:13px;font-weight:700;line-height:1.25;padding:10px 8px;border-radius:22px;cursor:pointer;
+text-decoration:none;color:#3b2a14;background:linear-gradient(180deg,#e9cf9f,#d4b07a);border:1px solid #b88f57;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 0 #9c7443}
+.kb-r2 .btn-np small{display:block;font-size:10.5px;font-weight:600}
+.kb-wood:active,.kb-r2 .btn-np:active{transform:translateY(1px);box-shadow:0 1px 0 #9c7443}
+.kb .wa-daily{margin-top:12px}
+@media(min-width:721px){.kb-frame,.kb .wa-daily{max-width:720px}
+.kb-head h1{font-size:26px}.kb-strip{height:150px}
+.kb-rows .kb-main .v{font-size:38px}.kb-map{grid-template-columns:150px minmax(0,1fr) auto}.kb-map-pv{height:80px}}
+/* Desktop landscape: the board on the left, the tray as a wooden side panel on
+   the right, so the whole price box fits one laptop screen. Markup is the same
+   as on a phone; only the frame becomes a two-column grid. */
+@media(min-width:960px){
+.kb-frame,.kb .wa-daily{max-width:none}
+.kb-frame{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);padding:8px;border-radius:16px}
+.kb-board{border-radius:10px 0 0 10px;padding:14px 22px 14px}
+.kb-strip{height:170px;margin:-14px -22px 10px}
+.kb-strip b{left:22px;font-size:24px}
+.kb-tray{margin:0;border-radius:0 10px 10px 0;padding:16px;gap:12px;
+grid-template-rows:auto 1fr auto;box-shadow:inset 4px 0 6px rgba(0,0,0,.3)}
+.kb-map{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr auto;align-items:end;
+padding:8px 14px 10px 8px;row-gap:8px}
+.kb-map-pv{grid-column:1/-1;height:100%;min-height:130px;align-self:stretch;position:relative}
+/* out of flow, so the drawing fills the space beside the board instead of
+   making the box taller than the board */
+.kb-map-pv svg{position:absolute;inset:0}
+.kb-map-t b{font-size:16px}
+.kb-bellwrap .bell-tip{right:0;top:56px}}
+"""
+
+_MAP_GLYPH = ('<svg viewBox="0 0 100 70" aria-hidden="true"><rect width="100" height="70" fill="#3d5a3a"/>'
+              '<path d="M50 14c-9 0-16 7-16 16 0 12 16 28 16 28s16-16 16-28c0-9-7-16-16-16z" '
+              'fill="#e9a825" stroke="#fff" stroke-width="2"/><circle cx="50" cy="30" r="5" fill="#fff"/></svg>')
+
+
+def _map_preview_svg(state: str, district: str, prices: list) -> str:
+    """The little district drawing on the map card: the district's outline from
+    the repo's own GeoJSON (precomputed — see tools/make_district_outlines.py)
+    with one dot per mandi. Pure memory + arithmetic, no request-time I/O.
+    Mandi positions are the same ones the satellite map uses; most are the
+    district centroid nudged a little, so the dots say "these mandis, around
+    here", which is all a 116 px preview can say anyway. A district with no
+    outline gets a plain map pin instead of a guessed shape."""
+    o = district_geo.outline_for(state, district)
+    if not o:
+        return _MAP_GLYPH
+    minlon, maxlat, k, ox, oy, cos = o["t"]
+    dots, seen = [], set()
+    for p in prices:
+        mkt = (p.get("market") or "").strip()
+        if not mkt or mkt == "-" or mkt in seen:
+            continue
+        seen.add(mkt)
+        c = district_geo.resolve_mandi_coords(state, district, mkt)
+        if not c:
+            continue
+        x, y = ox + (c[1] - minlon) * cos * k, oy + (maxlat - c[0]) * k
+        if -2 <= x <= 102 and -2 <= y <= 72:
+            dots.append((x, y))
+    marks = "".join(
+        (f'<circle class="kb-ping" cx="{x:.1f}" cy="{y:.1f}" r="3" fill="#e9a825"/>' if i == 0 else "")
+        + f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.2" fill="#e9a825" stroke="#fff" stroke-width="1.3"/>'
+        for i, (x, y) in enumerate(dots[:12]))
+    return ('<svg viewBox="0 0 100 70" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'
+            '<rect width="100" height="70" fill="#3d5a3a"/>'
+            f'<path d="{o["d"]}" fill="#567a4a" stroke="#fff" stroke-width="1.2" '
+            'stroke-dasharray="3 2" stroke-linejoin="round"/>'
+            f'{marks}</svg>')
+
+
+def _map_card(state: str, district: str, prices: list, n_mandis: int) -> str:
+    """The tray's map card — opens the satellite map section further down
+    (scrollToBhavMap, unchanged). No emoji: the map UI has been emoji-free since
+    Sep 2026 (tests/test_bhav_satellite_map.py)."""
+    cnt = "1 मंडी" if n_mandis == 1 else f"{n_mandis} मंडियां"
+    return (f'<button class="kb-map" type="button" onclick="scrollToBhavMap()" '
+            f'aria-label="मंडियां उपग्रह नक्शे पर देखें">'
+            f'<span class="kb-map-pv">{_map_preview_svg(state, district, prices)}</span>'
+            f'<span class="kb-map-t"><b>मंडियां नक्शे पर देखें</b>'
+            f'<small>{cnt} · कौन सी कितनी दूर<span class="kb-sat">उपग्रह</span></small></span>'
+            '<svg class="kb-map-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" '
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>'
+            '</button>')
+
+
+def _price_board(*, h1: str, sub: str, commodity: str, hi: str, d_hi: str, cs: str,
+                 as_of_hi: str, st: dict, avg_pct, signal_html: str, map_card: str,
+                 bell_html: str, share_glyph: str, np_cta: str, wa_daily: str) -> str:
+    """The tier-4 price board: heading, board (photo strip + rate rows + chalk
+    note) and the action tray. Everything it prints is what the green panel
+    printed before it — see the block comment above _BOARD_CSS."""
+    if _has_photo(commodity):
+        # Still the page's LCP image: same URL as the <head> preload, high priority.
+        strip = (f'<div class="kb-strip"><img src="{escape(_crop_image(commodity, 960))}" alt="" '
+                 f'width="420" height="104" fetchpriority="high">'
+                 f'<b>{escape(hi)} · {escape(d_hi)} मंडी</b></div>')
+    else:
+        strip = f'<span class="kb-title">{escape(hi)} · {escape(d_hi)} मंडी</span>'
+
+    def row(k, v, cls=""):
+        attr = f' class="{cls}"' if cls else ""
+        return (f'<li{attr}><span class="k">{k}</span>'
+                f'<span class="dt"></span><span class="v">{v}</span></li>')
+
+    lead = f'₹{st["avg"]:,}<small> /क्विंटल</small>' if st["avg"] else "—"
+    if avg_pct:
+        move = (f'<span class="{"up" if avg_pct > 0 else "dn"}">{"▲" if avg_pct > 0 else "▼"} '
+                f'{"+" if avg_pct > 0 else ""}{avg_pct:g}%</span>')
+    else:
+        move = '<span>— कल जैसा</span>'
+    kilo = cs in _KITCHEN_STAPLES and st["avg"]
+    rows = (row("आम भाव", lead, "kb-main") + row("कल से", move)
+            + row("न्यूनतम", f'₹{st["lo"]:,}' if st["lo"] else "—")
+            + row("अधिकतम", f'₹{st["hi"]:,}' if st["hi"] else "—")
+            + (row("थोक, प्रति किलो", _per_kilo(st["avg"])) if kilo else ""))
+    foot = (f'{_mandis_gen(st["n"])} की सरकारी रिपोर्ट'
+            + (" · दुकान का खुदरा दाम इससे अलग होता है" if kilo else ""))
+
+    return f"""<section class="kb" aria-label="{escape(hi)} का आज का भाव">
+<div class="kb-head"><h1>{escape(h1)}</h1><p>{sub}</p></div>
+<div class="kb-frame" style="margin-top:10px">
+<div class="kb-board">
+{strip}
+<div class="kb-date">{escape(as_of_hi)}</div>
+<ul class="kb-rows">{rows}</ul>
+<div class="kb-foot">{foot}</div>
+<div class="kb-note">{signal_html}{_next_update(bell_below=True)}</div>
+</div>
+<div class="kb-tray">
+<div class="kb-r1"><button class="answer-share" type="button" onclick="shareBhav()">{share_glyph} WhatsApp पर भेजें</button>
+<span class="kb-bellwrap">{bell_html}</span></div>
+{map_card}
+<div class="kb-r2"><button class="kb-wood" type="button" onclick="openCropAppeal()">🤝 खरीदें/बेचें</button>
+{np_cta}</div>
+</div>
+</div>
+{wa_daily}
+</section>"""
+
+
 @router.get("/bhav/{c_slug}/{s_slug}/{d_slug}", response_class=HTMLResponse)
 def bhav_page(c_slug: str, s_slug: str, d_slug: str):
     idx = _get_index()
@@ -8817,7 +9290,8 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
     # Everything below that quotes a trend reads THIS: the headline delta, the
     # sell-signal and the chart. They used to be computed three different ways
     # off three different row sets and openly disagreed on the page.
-    series = _district_series(prices, fresh_iso, st["avg"])
+    daily = _district_daily(prices, fresh_iso, st["avg"])
+    series = daily["series"] if daily else []
 
     # ── overall day-on-day move ──
     # Yesterday's district average vs today's, on the same carry-forward basis
@@ -8842,15 +9316,6 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
             except (TypeError, ValueError):
                 pass
         avg_pct = round(sum(pcts) / len(pcts), 1) if pcts else None
-    if avg_pct:
-        d_cls  = "up" if avg_pct > 0 else "dn"
-        d_sym  = "▲" if avg_pct > 0 else "▼"
-        d_sign = "+" if avg_pct > 0 else ""
-        delta_html = (f'<div class="answer-delta {d_cls}">'
-                      f'{d_sym} {d_sign}{avg_pct:g}% कल से</div>')
-    else:
-        delta_html = '<div class="answer-delta">— कल जैसा</div>'
-
     # ── THE DECISION LAYER ──────────────────────────────────
     # Comparison against other districts is LAZY-LOADED via
     # /bhav/api/tier4-extras — this was the #1 cause of 504s because it
@@ -8861,8 +9326,16 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
     # ── the trend card: रोज़ का भाव (daily line) + साल भर का (seasonality) ──
     # sell-or-wait read, from the same history the chart draws (no forecast made)
     signal_html = _sell_signal(series, st["avg"], avg_pct)
-    trend_html = _trend_card(hi, d_hi, _chart(series), len(series),
-                             f"/bhav/api/season/{cs}/{ss}/{ds}?embed=1")
+    # The history card (see _history_card): daily line + table, months on
+    # record and the month × year table, all server-rendered.
+    try:
+        data_end = date.fromisoformat(fresh_iso)
+    except (TypeError, ValueError):
+        data_end = None
+    hist_months = _history_months(state, district, commodity)
+    hist_facts = _history_facts(daily, hist_months, st["avg"], data_end)
+    trend_html = _history_card(crop_hi=hi, place_hi=d_hi, daily=daily, months=hist_months,
+                               facts=hist_facts, today_avg=st["avg"], end=data_end)
 
     price_txt = (f"औसतन ₹{st['avg']:,} प्रति क्विंटल (₹{st['lo']:,} से ₹{st['hi']:,} तक)"
                  if st["avg"] and st["lo"] and st["hi"] else "नीचे मंडीवार भाव देखें")
@@ -8918,7 +9391,8 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
     if st["lo"] and st["hi"]:
         _lfq["lo"], _lfq["hi"] = f"{st['lo']:,}", f"{st['hi']:,}"
     _lf = state_lang.faqs("crop_district", lang, _lfq)
-    faqs = (_lf or faqs) + msp_faqs + _kilo_faqs(cs, hi, d_hi, as_of_hi, st["avg"])
+    faqs = ((_lf or faqs) + msp_faqs + _kilo_faqs(cs, hi, d_hi, as_of_hi, st["avg"])
+            + _history_faqs(hist_facts, hi, d_hi, st["avg"]))
 
     faq_html, faq_ld = _faq(faqs)
     ld = _ld(faq_ld, _crumb_ld([
@@ -9083,13 +9557,6 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
                  '1.06.94 1.95 1.24 2.23 1.38.28.14.44.12.6-.07.16-.19.69-.8.87-1.08.18-.28.36-.23.6-.14'
                  '.25.09 1.57.74 1.84.88.28.14.46.2.53.32.07.11.07.66-.18 1.36z"/></svg>')
 
-    # This photo is the LCP element on a phone (Lighthouse, 10 Nov 2026: 7.0 s),
-    # so it is asked for from <head> (photo_head, below) and marked high.
-    answer_photo = (f'<img class="answer-photo" src="{escape(_crop_image(commodity, 960))}" '
-                    f'alt="" aria-hidden="true" width="420" height="200" fetchpriority="high">'
-                    if _has_photo(commodity) else "")
-    lead = f"₹{st['avg']:,}" if st["avg"] else "—"
-
     # AI-citable lead — this tier already shows every number, so the sentence can
     # carry them all: date, place, average, range, source. One quotable passage.
     lead_range = (f" (न्यूनतम ₹{st['lo']:,} — अधिकतम ₹{st['hi']:,})"
@@ -9120,44 +9587,22 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
                                          prices=prices, commodity=commodity,
                                          crop_hi=hi, s_slug=ss, d_slug=ds, d_hi=d_hi)
 
-    hero_map_btn = (
-        '<button class="answer-map-btn" type="button" onclick="scrollToBhavMap()" title="मंडी उपग्रह नक्शा देखें">'
-        '<span class="amb-radar" aria-hidden="true"><span class="amb-ping"></span><span class="amb-dot"></span></span>'
-        '<svg class="bm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>'
-        '<span class="amb-txt">नक्शा देखें</span>'
-        '<span class="amb-badge">उपग्रह</span>'
-        '<svg class="amb-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>'
-        '</button>'
-        if map_html else ""
-    )
 
-    body = f"""<section class="answer">
-{answer_photo}
-{_alert_bell(commodity, state, district)}
-<div class="answer-in">
-<h1>{escape(page_h1)}</h1>
-<p class="answer-sub">📅 {as_of_hi} · {escape(hi_state)} · {_mandis_gen(st['n'])} की सरकारी रिपोर्ट</p>
-<div class="answer-price">
-<div class="answer-rupee">{lead}<small>/क्विंटल</small></div>
-{delta_html}
-</div>
-{_kilo_line(cs, st["avg"])}
-<div class="answer-range">
-<div><span>न्यूनतम</span><b>{f"₹{st['lo']:,}" if st['lo'] else '—'}</b></div>
-<div><span>अधिकतम</span><b>{f"₹{st['hi']:,}" if st['hi'] else '—'}</b></div>
-<div><span>{'मंडी' if st['n'] == 1 else 'मंडियां'}</span><b>{st['n']}</b></div>
-{hero_map_btn}
-</div>
-{signal_html}
-<div class="answer-actions">
-<button class="answer-share" type="button" onclick="shareBhav()">{_WA_GLYPH} WhatsApp पर भेजें</button>
-<button class="answer-appeal" type="button" onclick="openCropAppeal()">🤝 खरीदें/बेचें</button>
-{_net_price_cta(hi, cs, state, district)}
-</div>
-{_next_update()}
-{_wa_daily(hi, district, state)}
-</div>
-</section>
+    # The price board (see _price_board). The switchers sit ABOVE it: a farmer
+    # who landed on the wrong mandi or crop fixes that before reading a number.
+    board_html = _price_board(
+        h1=page_h1,
+        sub=f"📅 {as_of_hi} · {escape(hi_state)} · {_mandis_gen(st['n'])} की सरकारी रिपोर्ट",
+        commodity=commodity, hi=hi, d_hi=d_hi, cs=cs, as_of_hi=as_of_hi, st=st,
+        avg_pct=avg_pct, signal_html=signal_html,
+        map_card=_map_card(state, district, prices, st["n"]) if map_html else "",
+        bell_html=_alert_bell(commodity, state, district),
+        share_glyph=_WA_GLYPH,
+        np_cta=_net_price_cta(hi, cs, state, district, short=True),
+        wa_daily=_wa_daily(hi, district, state))
+
+    body = f"""<div class="kb-ctl">{_switchers(cs, ss, ds)}</div>
+{board_html}
 <script>
 (function(){{
   var CFG={share_cfg};
@@ -9181,8 +9626,6 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
   }};
 }})();
 </script>
-
-{_switchers(cs, ss, ds)}
 
 {_msp_html(commodity, st["avg"])}
 
@@ -9221,9 +9664,12 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
 {_lazy_script([('/bhav/api/tier4-extras/{cs}/{ss}/{ds}'.format(cs=cs, ss=ss, ds=ds), 'bhav-lazy-t4')])}"""
 
     map_head = _MAP_HEAD if map_html else ""
+    # The board's photo strip is the LCP element on a phone (Lighthouse,
+    # 10 Nov 2026: 7.0 s for the old panel's photo), so it is asked for from
+    # <head> and marked high, exactly as before.
     photo_head = (f'<link rel="preload" as="image" fetchpriority="high" '
                   f'href="{escape(_crop_image(commodity, 960))}">'
-                  if answer_photo else "")
+                  if _has_photo(commodity) else "")
     crumbs = (f'<a href="{SITE}/">कृषि मित्र</a> › <a href="{SITE}/bhav">मंडी भाव</a> › '
               f'<a href="{SITE}/bhav/{cs}">{escape(hi)}</a> › '
               f'<a href="{SITE}/bhav/{cs}/{ss}">{escape(hi_state)}</a> › {escape(d_hi)}')
@@ -9232,7 +9678,8 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
                 # _BP_CSS + _PRODUCT_CSS are new here: the district page now
                 # carries the paid dealer panel too (the metered product), which
                 # it never used to.
-                extra_css=_LAZY_CSS + _APPEAL_CSS + _DKP_CSS + _BP_CSS + _PRODUCT_CSS + _BHAV_MAP_CSS,
+                extra_css=_LAZY_CSS + _APPEAL_CSS + _DKP_CSS + _BP_CSS + _PRODUCT_CSS + _BHAV_MAP_CSS
+                + _BOARD_CSS + _HIST_CSS,
                 updated=fresh_iso, crop=cs, lang=lang,
                 robots=index_gate.robots_for(fresh_iso))
 

@@ -99,16 +99,17 @@ def test_tier4_satellite_map_rendered(client, seeded_map_data):
     assert resp.status_code == 200
     html = resp.text
 
-    # Verify hero 'नक्शा देखें' button in .answer-range
-    assert 'class="answer-map-btn"' in html
-    assert 'onclick="scrollToBhavMap()"' in html
-    assert "नक्शा देखें" in html
-    assert 'class="amb-radar"' in html
-    assert 'class="amb-badge"' in html
-    assert '<div class="answer-range">' in html
-    answer_range_chunk = html.split('<div class="answer-range">')[1].split('<div class="answer-actions">')[0]
-    assert 'answer-map-btn' in answer_range_chunk
-    assert not _has_emoji(answer_range_chunk), "Hero range card must not contain any emojis!"
+    # The price board's map card (tray, since 5 Dec 2026) opens the map section
+    assert '<button class="kb-map"' in html
+    card = html.split('<button class="kb-map"')[1].split('</button>')[0]
+    assert 'onclick="scrollToBhavMap()"' in card
+    assert "मंडियां नक्शे पर देखें" in card
+    assert 'class="kb-sat">उपग्रह' in card
+    # Its preview is the district outline (repo GeoJSON, precomputed) + mandi dots
+    assert '<path d="M' in card and 'fill="#e9a825"' in card
+    assert not _has_emoji(card), "Map card must not contain any emojis!"
+    # The ping stops: a finite animation count, never `infinite`
+    assert "kbPing 1.8s cubic-bezier(0,0,.2,1) 3}" in html
 
     # Verify dns-prefetch for mobile performance
     assert '<link rel="dns-prefetch" href="https://server.arcgisonline.com">' in html

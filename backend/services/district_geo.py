@@ -85,6 +85,33 @@ def coord_for(state: str, district: str):
     return None
 
 
+_OUTLINES_PATH = Path(__file__).resolve().parents[1] / "data" / "district_outlines.json"
+_outlines: dict | None = None
+_outlines_mtime: float = -1.0
+
+
+def outline_for(state: str, district: str) -> dict | None:
+    """The district's small outline for the /bhav map card, or None.
+
+    {"d": svg path in a 100×70 box, "t": [minlon, maxlat, k, ox, oy, cos]}.
+    Precomputed from the repo's own district GeoJSON by
+    tools/make_district_outlines.py (never parsed per request), keyed the same
+    way as district_coords.json, reloaded only when the file changes."""
+    global _outlines, _outlines_mtime
+    try:
+        m = _OUTLINES_PATH.stat().st_mtime
+    except OSError:
+        return None
+    if _outlines is None or m != _outlines_mtime:
+        try:
+            _outlines = json.loads(_OUTLINES_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            _outlines = {}
+        _outlines_mtime = m
+    o = _outlines.get(_norm_key(state, district))
+    return o if isinstance(o, dict) and o.get("d") and len(o.get("t") or []) == 6 else None
+
+
 def resolve_mandi_coords(state: str, district: str, market: str) -> tuple[float, float, bool] | None:
     """Resolve (lat, lon, is_exact) for a market in (state, district).
 

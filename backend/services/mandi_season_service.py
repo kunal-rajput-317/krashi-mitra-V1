@@ -314,6 +314,14 @@ def get_summary(state: str, district: str, commodity: str) -> dict | None:
       last_year {"ym", "median"} for the current calendar month
       years     how many distinct years the summary covers
     """
+    return summarize(get_months(state, district, commodity))
+
+
+def get_months(state: str, district: str, commodity: str) -> list:
+    """The stored month rows for one slice, oldest first:
+    [(ym, year, month, median_modal, n_rows), ...]. Pure DB, never data.gov.
+    Empty when the slice has not been built. Months are only what the archive
+    held when the slice was built — a gap is a gap, never filled."""
     key = slice_key(state, district, commodity)
     db = SessionLocal()
     try:
@@ -326,7 +334,11 @@ def get_summary(state: str, district: str, commodity: str) -> dict | None:
         ).fetchall()
     finally:
         db.close()
+    return [tuple(r) for r in rows]
 
+
+def summarize(rows: list) -> dict | None:
+    """get_summary's arithmetic over rows already read (see get_months)."""
     if not rows:
         return None
 

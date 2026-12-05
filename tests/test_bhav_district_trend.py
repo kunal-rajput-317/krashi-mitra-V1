@@ -207,11 +207,14 @@ def test_rendered_panel_quotes_one_number(page):
     """End to end: the headline, the sell-signal and the chart heading are the
     three places the page used to contradict itself."""
     assert "₹2,615</div>" in page or "₹2,615<small>" in page
-    assert "▲ +0.7% कल से" in page
+    # The price board (5 Dec 2026) prints the day-on-day move as its own row:
+    # "कल से ······ ▲ +0.7%".
+    assert ('<span class="k">कल से</span><span class="dt"></span>'
+            '<span class="v"><span class="up">▲ +0.7%</span></span>') in page
     assert "5-दिन औसत ₹2,616" in page          # the district's own 5 daily points
-    # One trend card now (रोज़ का भाव / साल भर का); the day count moved from
-    # the heading into the caption under the daily line.
-    assert "गेहूं भाव का रुझान" in page
+    # The history card (6 Dec 2026) took over the trend card; the day count
+    # sits in the caption under the daily line.
+    assert "गेहूं भाव का इतिहास" in page
     assert "पिछले 5 दिन ·" in page
     assert "4 दिन पहले" in page
 
@@ -222,7 +225,7 @@ def test_rendered_chart_line_ends_on_the_headline(page):
     average must be gone."""
     import re
 
-    chart = page[page.index("गेहूं भाव का रुझान"):]
+    chart = page[page.index("गेहूं भाव का इतिहास"):]
     chart = chart[:chart.index("</svg>")]
     labels = [int(v.replace(",", ""))
               for v in re.findall(r'text-anchor="end">₹([\d,]+)</text>', chart)]
