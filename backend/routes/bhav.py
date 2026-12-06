@@ -643,6 +643,24 @@ def _newest_row_date(prices: list) -> str:
     return best_raw
 
 
+def _newest_day_rows(prices: list) -> list:
+    """The rows reported on the newest date among `prices` — what a price
+    printed beside that date may be built from.
+
+    The snapshot carries a quiet mandi's last rate forward, so a district's
+    rows routinely span a week. Averaging all of them and printing the result
+    under the newest date put prices nobody reported that day under it:
+    Lucknow wheat on 7 Dec 2026 read "2 दिसंबर · आम भाव ₹2,706, अधिकतम
+    ₹2,850" where ₹2,850 was a single 30 Nov lot and the only 2 Dec report was
+    ₹2,562. The older rows still show as cards, each with its own date.
+    Rows with no parseable date are never dropped silently: if none parse,
+    everything is returned."""
+    newest = _row_date_iso(_newest_row_date(prices))
+    if not newest:
+        return prices
+    return [p for p in prices if _row_date_iso(p.get("date") or "") == newest] or prices
+
+
 def _fresh_iso(idx: dict, cs: str, ss: str, ds: str) -> str:
     """The same 'YYYY-MM-DD' idx["dates"] already gives /bhav/sitemap.xml's
     <lastmod> for this exact URL — reused here (not reparsed from `prices`) so
@@ -1167,63 +1185,63 @@ def _district_series(prices: list, end_iso: str, today_avg) -> list[int]:
 
 
 def _district_daily(prices: list, end_iso: str, today_avg) -> dict | None:
-    """The district's own average modal price, one point per calendar day.
+    """The district's own price record, one entry per calendar day.
 
-    Returns {"days": [date…], "series": [int…], "reported": {date…}} or None.
-    `reported` is the set of days on which at least one of the page's
-    line-items actually filed a rate; every other day's point is the carried
-    rate described below, so the history table can say "रिपोर्ट नहीं" for it
-    rather than print a number nobody traded.
+    Returns None, or a dict:
+      days     [date…]   start..end, one per calendar day
+      series   [int…]    the chart line: each reported day's average, held
+                         flat across the days nobody reported
+      reported {date…}   days on which at least one line-item filed a rate
+      moves    {date: (rupees, pct, prev_date | None)}  like-for-like change on
+                         each reported day — see below
+      seen     {item: {date: modal}}   the per-item record behind all of it
+      end_keys [item…]   the items that reported on the last day
 
-    This used to be `max(sparks, key=len)` — the single mandi+variety with the
-    longest run of reports, drawn under a heading naming the whole district.
-    Three separate untruths came out of that, all visible on Bijnor wheat on
-    6 Aug 2026:
+    A reported day's value is the average of the rates REPORTED THAT DAY, and
+    nothing else. Until 7 Dec 2026 every line-item's last rate was carried
+    forward into every later day, so a day's "average" held prices from days
+    before it: Lucknow wheat's 2 Dec row read ₹2,706, built from a 2 Dec
+    report (₹2,562) and a single 30 Nov lot (₹2,850) that nobody traded on
+    2 Dec. The board above it printed the same ₹2,706 under "2 दिसंबर".
 
-      * the line ended at ₹2,650 (Bijnaur APMC's "Other" variety) while the
-        price panel directly above it read ₹2,615 (the district average), so
-        the page contradicted itself in the two places a farmer actually looks;
-      * `spark` holds the last ~8 REPORTS, not the last 8 days, so a mandi that
-        trades twice a week drew a "4-दिन रुझान" spanning a fortnight, and the
-        axis label counted points rather than days on top of that;
-      * ties in `max(..., key=len)` broke on list order, so which single mandi
-        got to speak for the district changed with the row ordering.
+    Dropping the carry makes the level move when the SET of reporting mandis
+    changes (Dara wheat reported on 30 Nov, not on 2 Dec). So the change is
+    never read off the level: `moves[d]` compares the items that reported on d
+    with THOSE SAME ITEMS' own previous reports, and records the previous
+    date when they share one, so the page can say "30 नव से" instead of
+    claiming "कल से" across a day nobody reported. Lucknow's 2 Dec move is the
+    Mill Quality row's own -0.5%, not the -₹150 composition step.
 
-    So instead: read this district's history, bucket it by arrival date, and
-    average across the SAME line-items the page lists — one value per item per
-    day. A day an item did not report carries its previous rate forward, which
-    is exactly what the snapshot itself does ("जिन मंडियों की रिपोर्ट आज नहीं
-    आई, उनका पिछला भाव दिखता है"), and days before its first report carry the
-    first rate backward. Both fills exist for the same reason: the set of
-    mandis behind every point must be identical, or the line moves when the
-    *composition* changes rather than when a price does.
+    The last point is forced to the board's own average, so the chart, the
+    board and the table can never disagree about today.
 
-    The last point is then forced to the panel's own average, so the chart, the
-    headline and the sell-signal can never disagree again.
-
-    Returns [] when the history is too thin to draw anything honest — fewer
-    than two reporting days, or a span under three days. The per-mandi
-    sparklines on the cards still carry the movement in that case.
+    Returns None when the history is too thin to draw anything honest — fewer
+    than two reporting days, a span under three days, or no report on the end
+    date itself. The per-mandi sparklines on the cards still carry the
+    movement in that case.
 
     One extra district-scoped query per tier-4 render, served by
     mandi_history_csd_dt_idx (commodity, state, district, arrival_dt DESC).
     """
-    latest, order = {}, []
+    try:
+        end = date.fromisoformat(end_iso)
+    except (TypeError, ValueError):
+        return None                     # no reported date → nothing to date a chart by
+    if not today_avg:
+        return None
+
+    latest, end_keys = {}, []
     for p in prices:
         m = _num(p.get("modal_price"))
         if not m:
             continue
         k = _mkt_ident(p.get("commodity"), p.get("market"),
                        p.get("variety"), p.get("grade"))
-        if k not in latest:
-            order.append(k)
         latest[k] = m
-    if not latest or not today_avg:
-        return None
-    try:
-        end = date.fromisoformat(end_iso)
-    except (TypeError, ValueError):
-        return None                     # no reported date → nothing to date a chart by
+        if _row_date_iso(p.get("date") or "") == end_iso and k not in end_keys:
+            end_keys.append(k)
+    if not end_keys:
+        return None                     # nothing reported on the date we would end on
 
     state    = prices[0].get("state") or ""
     district = prices[0].get("district") or ""
@@ -1252,45 +1270,62 @@ def _district_daily(prices: list, end_iso: str, today_avg) -> dict | None:
     seen: dict[tuple, dict] = {}
     for com, mkt, var, grd, dt, modal in rows:
         k, m = _mkt_ident(com, mkt, var, grd), _num(modal)
-        if dt and m and k in latest:
+        # The end date belongs to the snapshot alone (below): a history row
+        # dated `end` for an item whose card shows an older date would put a
+        # rate on the board's day that the board itself does not hold.
+        if dt and m and k in latest and dt < end:
             seen.setdefault(k, {})[dt] = m
+    for k in end_keys:                  # the snapshot IS the rate its card shows
+        seen.setdefault(k, {})[end] = latest[k]
 
-    obs = {d for hist in seen.values() for d in hist}
+    obs = sorted({d for hist in seen.values() for d in hist})
     if len(obs) < 2:
         return None                     # a single reporting day is not a trend
-    start = min(obs)                    # start where the data does — never pad
-    span  = (end - start).days          # a flat lead-in onto the front of the line
+    start = obs[0]                      # start where the data does — never pad
+    span  = (end - start).days
     if span < 2:
         return None                     # _chart needs three points to say anything
 
-    days = [start + timedelta(days=i) for i in range(span + 1)]
-    cols = []
-    for k in order:
-        hist = seen.get(k) or {}
-        col  = [hist.get(d) for d in days]
-        col[-1] = latest[k]             # the snapshot IS the rate its card shows
-        carry = None
-        for i, v in enumerate(col):     # forward-fill: didn't report → last rate holds
-            if v is None:
-                col[i] = carry
-            else:
-                carry = v
-        carry = None
-        for i in range(len(col) - 1, -1, -1):   # backward-fill the lead-in, so the
-            if col[i] is None:                  # same mandis sit behind every point
-                col[i] = carry
-            else:
-                carry = col[i]
-        cols.append(col)
+    level = {}
+    for d in obs:
+        vals = [hist[d] for hist in seen.values() if d in hist]
+        level[d] = round(sum(vals) / len(vals))
 
-    series = []
-    for i in range(len(days)):
-        vals = [c[i] for c in cols if c[i]]
-        series.append(round(sum(vals) / len(vals)) if vals else None)
-    if any(v is None for v in series):
-        return None
-    series[-1] = today_avg              # the chart ends on the number in the panel
-    return {"days": days, "series": series, "reported": obs | {end}}
+    moves = {}
+    for d in obs[1:]:
+        now, then, prev_dates = [], [], set()
+        for hist in seen.values():
+            if d not in hist:
+                continue
+            earlier = [x for x in hist if x < d]
+            if earlier:
+                p = max(earlier)
+                now.append(hist[d])
+                then.append(hist[p])
+                prev_dates.add(p)
+        if now:
+            a, b = sum(now) / len(now), sum(then) / len(then)
+            moves[d] = (round(a - b), round((a - b) / b * 100, 1),
+                        prev_dates.pop() if len(prev_dates) == 1 else None)
+
+    days = [start + timedelta(days=i) for i in range(span + 1)]
+    series, carry = [], None
+    for d in days:                      # a day nobody reported holds the last level
+        carry = level.get(d, carry)
+        series.append(carry)
+    series[-1] = today_avg              # the chart ends on the number on the board
+    return {"days": days, "series": series, "reported": set(obs), "moves": moves,
+            "seen": seen, "end_keys": end_keys}
+
+
+def _move_label(prev: date | None, end: date | None) -> str:
+    """What a like-for-like move is measured FROM, in the words the board uses.
+    "कल से" only when the previous report really was the day before."""
+    if prev and end and (end - prev).days == 1:
+        return "कल से"
+    if prev:
+        return f"{_hi_day(prev)} से"
+    return "पिछली रिपोर्ट से"
 
 
 def _stats(prices: list) -> dict:
@@ -1332,44 +1367,50 @@ def _national_band(commodity: str, min_mandis: int = 10) -> tuple[int, int] | No
     return (lo, hi) if 0 < lo < hi else None
 
 
-def _sell_signal(series: list, today_avg, avg_pct) -> str:
-    """A compact 'sell today or wait?' strip that sits INSIDE the green price
-    panel, right by the rate.
+def _week_note(daily: dict | None) -> str:
+    """One plain line by the rate: today against the SAME mandis' own last
+    seven days. A record of the past, never advice.
 
-    Compares today's average modal against this district's own recent daily
-    average and its day-on-day move. It is a *read of the past*, not a forecast —
-    the copy states the fact and gives a gentle, non-speculative nudge, never a
-    price prediction. Renders nothing when the history is too thin (<3 days) to
-    say anything honest. Pure compute on data already in memory.
+    This replaced _sell_signal on 7 Dec 2026, which printed "🟢 बेचने के लिए
+    अच्छा दिन" — a sell call, which LEGAL_RULES §1 does not allow — and
+    computed it from the carried-forward district average. On Lucknow wheat
+    that call rested on one 30 Nov lot of Dara at ₹2,850 that nobody traded on
+    the day the board was dated; the only real report that day (Mill Quality,
+    ₹2,562) was below its own week.
 
-    `series` MUST be the district-wide series from _district_series, on the same
-    basis as `today_avg`. It used to be one mandi+variety's spark while
-    today_avg was the district average, so the strip printed "4-दिन औसत ₹2,651"
-    (one variety at one mandi) next to a headline of ₹2,615 (four rows across
-    three mandis) and picked its 🟢/🟡/🔵 verdict by comparing the two.
-    """
-    hist = [v for v in series if v]
-    if len(hist) < 3 or not today_avg:
+    Like-for-like: each item that reported on the board's date is compared
+    with its own reports in the seven days before it, so a mandi that went
+    quiet, or a variety that only some days report, cannot move the verdict.
+    Renders nothing when those items have fewer than two earlier reporting
+    days between them."""
+    if not daily:
+        return ""
+    end = daily["days"][-1]
+    lo = end - timedelta(days=7)
+    now, base, prior_days = [], [], set()
+    for k in daily["end_keys"]:
+        hist = daily["seen"].get(k) or {}
+        prior = {d: v for d, v in hist.items() if lo <= d < end}
+        if prior and end in hist:
+            now.append(hist[end])
+            base.append(sum(prior.values()) / len(prior))
+            prior_days.update(prior)
+    if len(prior_days) < 2:
         return ""                       # too little history to be honest
-    n_days   = len(hist)
-    week_avg = round(sum(hist) / n_days)
-    diff_pct = ((today_avg - week_avg) / week_avg * 100) if week_avg else 0
-
-    move = (f" · कल से {'+' if avg_pct > 0 else ''}{avg_pct:g}%") if avg_pct else ""
+    today, week = sum(now) / len(now), sum(base) / len(base)
+    diff_pct = (today - week) / week * 100 if week else 0
+    week_txt = f"इन्हीं मंडियों का 7 दिन का औसत ₹{round(week):,}"
 
     if diff_pct >= 2.5:
-        lvl, emoji, head = "good", "🟢", "बेचने के लिए अच्छा दिन"
-        sub = f"{n_days}-दिन औसत ₹{week_avg:,} से ऊपर{move}"
+        lvl, mark, head = "good", "▲", "पिछले 7 दिन से ऊँचा"
     elif diff_pct <= -2.5:
-        lvl, emoji, head = "wait", "🔵", "भाव औसत से नीचे"
-        sub = f"{n_days}-दिन औसत ₹{week_avg:,} से नीचे · नीचे ऊँचे भाव वाली मंडी देखें"
+        lvl, mark, head = "wait", "▼", "पिछले 7 दिन से नीचे"
     else:
-        lvl, emoji, head = "hold", "🟡", "भाव सामान्य के आसपास"
-        sub = f"{n_days}-दिन औसत ₹{week_avg:,} के करीब · जल्दी न हो तो नज़र रखें"
+        lvl, mark, head = "hold", "≈", "पिछले 7 दिन जैसा"
 
     return (f'<div class="answer-signal {lvl}">'
-            f'<span class="as-dot">{emoji}</span>'
-            f'<span class="as-txt"><b>{head}</b><span class="as-sub">{sub}</span></span>'
+            f'<span class="as-dot">{mark}</span>'
+            f'<span class="as-txt"><b>{head}</b><span class="as-sub">{week_txt}</span></span>'
             f'</div>')
 
 
@@ -4301,14 +4342,18 @@ def _history_card(*, crop_hi: str, place_hi: str, daily: dict | None, months: li
     # ── daily: the line + the table under it ──
     if daily:
         days, series, rep = daily["days"], daily["series"], daily["reported"]
-        rows, prev = [], None
+        moves = daily.get("moves") or {}
+        rows = []
         for d, v in zip(days, series):
             if d in rep:
-                ch = ("—" if prev is None else
-                      '<span class="flat">0</span>' if v == prev else
-                      f'<span class="{"up" if v > prev else "dn"}">{"+" if v > prev else "−"}{abs(v - prev):,}</span>')
+                # Like-for-like (see _district_daily): the same mandis against
+                # their own previous report — NOT this row minus the row below,
+                # which moves whenever a different set of mandis reported.
+                mv = moves.get(d)
+                ch = ("—" if mv is None else
+                      '<span class="flat">0</span>' if mv[0] == 0 else
+                      f'<span class="{"up" if mv[0] > 0 else "dn"}">{"+" if mv[0] > 0 else "−"}{abs(mv[0]):,}</span>')
                 rows.append(f'<tr><td>{_hi_day(d)}</td><td>{money(v)}</td><td>{ch}</td></tr>')
-                prev = v
             else:
                 rows.append(f'<tr><td>{_hi_day(d)}</td><td class="gap" colspan="2">रिपोर्ट नहीं</td></tr>')
         rows.reverse()
@@ -4320,7 +4365,9 @@ def _history_card(*, crop_hi: str, place_hi: str, daily: dict | None, months: li
                       f'<p class="trend-cap">पिछले {n} दिन · हर दिन {escape(place_hi)} की '
                       f'मंडियों का औसत भाव</p>'
                       '<div class="htw"><table class="htab"><thead><tr><th>तारीख</th><th>औसत भाव</th>'
-                      f'<th>बदलाव</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'))
+                      f'<th>बदलाव</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+                      '<p class="trend-cap">औसत = उस दिन आई रिपोर्टों का औसत। '
+                      'बदलाव = उस दिन रिपोर्ट करने वाली मंडियों का उन्हीं के पिछले भाव से अंतर।</p>'))
 
     # ── months on record ──
     recorded = [(ym, int(med)) for ym, _y, _m, med, _n in months if med]
@@ -9158,7 +9205,8 @@ def _map_card(state: str, district: str, prices: list, n_mandis: int) -> str:
 
 def _price_board(*, h1: str, sub: str, commodity: str, hi: str, d_hi: str, cs: str,
                  as_of_hi: str, st: dict, avg_pct, signal_html: str, map_card: str,
-                 bell_html: str, share_glyph: str, np_cta: str, wa_daily: str) -> str:
+                 bell_html: str, share_glyph: str, np_cta: str, wa_daily: str,
+                 move_from: str = "कल से", n_older: int = 0) -> str:
     """The tier-4 price board: heading, board (photo strip + rate rows + chalk
     note) and the action tray. Everything it prints is what the green panel
     printed before it — see the block comment above _BOARD_CSS."""
@@ -9180,13 +9228,17 @@ def _price_board(*, h1: str, sub: str, commodity: str, hi: str, d_hi: str, cs: s
         move = (f'<span class="{"up" if avg_pct > 0 else "dn"}">{"▲" if avg_pct > 0 else "▼"} '
                 f'{"+" if avg_pct > 0 else ""}{avg_pct:g}%</span>')
     else:
-        move = '<span>— कल जैसा</span>'
+        move = '<span>— बराबर</span>'
     kilo = cs in _KITCHEN_STAPLES and st["avg"]
-    rows = (row("आम भाव", lead, "kb-main") + row("कल से", move)
+    rows = (row("आम भाव", lead, "kb-main") + row(escape(move_from), move)
             + row("न्यूनतम", f'₹{st["lo"]:,}' if st["lo"] else "—")
             + row("अधिकतम", f'₹{st["hi"]:,}' if st["hi"] else "—")
             + (row("थोक, प्रति किलो", _per_kilo(st["avg"])) if kilo else ""))
-    foot = (f'{_mandis_gen(st["n"])} की सरकारी रिपोर्ट'
+    foot = (f'{_mandis_gen(st["n"])} की {escape(as_of_hi)} की सरकारी रिपोर्ट'
+            # The cards below still list mandis that went quiet, each with its
+            # own date; the board says plainly that they are not in its numbers.
+            + (f" · {n_older} पुराने भाव इसमें नहीं जोड़े, नीचे तारीख के साथ हैं"
+               if n_older else "")
             + (" · दुकान का खुदरा दाम इससे अलग होता है" if kilo else ""))
 
     return f"""<section class="kb" aria-label="{escape(hi)} का आज का भाव">
@@ -9249,7 +9301,13 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
     # defined here any more so a future edit cannot reintroduce the mismatch.
     as_of_hi  = _as_of_hi(fresh_iso)
     canon     = f"{SITE}/bhav/{cs}/{ss}/{ds}"
-    st = _stats(prices)
+    # Every number printed beside as_of_hi comes from the rows reported ON that
+    # date — see _newest_day_rows. `n_all` counts every mandi the page lists
+    # (cards, map), which is a different and also true number.
+    today_rows = _newest_day_rows(prices)
+    st = _stats(today_rows)
+    n_all = _stats(prices)["n"]
+    n_older = len(prices) - len(today_rows)
 
     # ── mandi-wise cards ──
     # Cards are dated INDIVIDUALLY where they disagree with the page's headline
@@ -9290,25 +9348,26 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
     # Everything below that quotes a trend reads THIS: the headline delta, the
     # sell-signal and the chart. They used to be computed three different ways
     # off three different row sets and openly disagreed on the page.
-    daily = _district_daily(prices, fresh_iso, st["avg"])
-    series = daily["series"] if daily else []
+    daily = _district_daily(prices, _row_date_iso(data_date) or fresh_iso, st["avg"])
 
-    # ── overall day-on-day move ──
-    # Yesterday's district average vs today's, on the same carry-forward basis
-    # as the headline itself, so "कल से" is literally what it measures. The old
-    # number was the unweighted mean of the per-mandi change_pct values, which
-    # (a) silently dropped every mandi with no previous price, (b) averaged
-    # percentages against different base dates — a mandi's "prev" can be a week
-    # old — so "कल से" was often not from yesterday, and (c) could not be
-    # reconciled with either the chart or the headline.
-    avg_pct = None
-    if len(series) >= 2 and series[-2]:
-        avg_pct = round((series[-1] - series[-2]) / series[-2] * 100, 1)
+    # ── the move printed on the board ──
+    # Like-for-like: the mandis that reported on the board's date against
+    # their own previous report, labelled with that report's date — "कल से"
+    # only when it really was yesterday (see _district_daily / _move_label).
+    # Until 7 Dec 2026 this was the carried-forward district average against
+    # the previous CALENDAR day, so Lucknow wheat printed "कल से -0.2%" when
+    # nothing was reported the day before and the comparison was with 30 Nov.
+    avg_pct, move_from = None, "पिछली रिपोर्ट से"
+    mv = (daily.get("moves") or {}).get(daily["days"][-1]) if daily else None
+    if mv:
+        avg_pct = mv[1]
+        move_from = _move_label(mv[2], daily["days"][-1])
     if avg_pct is None:
         # No usable history (the mandi_last_seen rescue path) — fall back to the
-        # per-row deltas, which are all such a page has.
+        # per-row deltas of the rows on the board, which are all such a page
+        # has. Their base dates can differ, hence "पिछली रिपोर्ट से".
         pcts = []
-        for p in prices:
+        for p in today_rows:
             try:
                 v = float(p.get("change_pct"))
                 if v:
@@ -9323,9 +9382,8 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
     # Now the price panel renders instantly; the comparison appears shortly after.
     better_html = _lazy_div('bhav-lazy-t4', 'rows')
 
-    # ── the trend card: रोज़ का भाव (daily line) + साल भर का (seasonality) ──
-    # sell-or-wait read, from the same history the chart draws (no forecast made)
-    signal_html = _sell_signal(series, st["avg"], avg_pct)
+    # A plain read of the record (no advice, no forecast) — see _week_note.
+    signal_html = _week_note(daily)
     # The history card (see _history_card): daily line + table, months on
     # record and the month × year table, all server-rendered.
     try:
@@ -9502,13 +9560,13 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
     _taza = "ताजा " if _cur else ""
     desc  = _fit(
         f"{as_of_hi} अपडेट: {d_state} में {hi} का {_taza}भाव — {_avg}"
-        f"{_mandis_gen(st['n'])} के रेट, MSP तुलना और नेट भाव।{' रोज़ सुबह अपडेट।' if _cur else ''}",
+        f"{_mandis_gen(n_all)} के रेट, MSP तुलना और नेट भाव।{' रोज़ सुबह अपडेट।' if _cur else ''}",
         f"{as_of_hi}: {d_state} में {hi} का {_taza}भाव — {_avg}"
-        f"{_mandis_gen(st['n'])} के रेट, कल से तुलना और भाव का रुझान।{' रोज़ अपडेट।' if _cur else ''}",
+        f"{_mandis_gen(n_all)} के रेट, पिछले भाव से तुलना और भाव का रुझान।{' रोज़ अपडेट।' if _cur else ''}",
         f"{as_of_hi}: {d_both} में {hi} का {_taza}भाव — {_avg}"
-        f"{_mandis_gen(st['n'])} के रेट और भाव का रुझान।",
+        f"{_mandis_gen(n_all)} के रेट और भाव का रुझान।",
         f"{as_of_hi}: {d_hi} में {hi} का {_taza}भाव — {_avg}"
-        f"{_mandis_gen(st['n'])} के रेट और भाव का रुझान।",
+        f"{_mandis_gen(n_all)} के रेट और भाव का रुझान।",
         limit=162)
 
     # Same override as the title, and it has to move with it: a Marathi title
@@ -9594,8 +9652,8 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
         h1=page_h1,
         sub=f"📅 {as_of_hi} · {escape(hi_state)} · {_mandis_gen(st['n'])} की सरकारी रिपोर्ट",
         commodity=commodity, hi=hi, d_hi=d_hi, cs=cs, as_of_hi=as_of_hi, st=st,
-        avg_pct=avg_pct, signal_html=signal_html,
-        map_card=_map_card(state, district, prices, st["n"]) if map_html else "",
+        avg_pct=avg_pct, signal_html=signal_html, move_from=move_from, n_older=n_older,
+        map_card=_map_card(state, district, prices, n_all) if map_html else "",
         bell_html=_alert_bell(commodity, state, district),
         share_glyph=_WA_GLYPH,
         np_cta=_net_price_cta(hi, cs, state, district, short=True),
@@ -10421,7 +10479,10 @@ def bhav_kharidar(c_slug: str, s_slug: str, d_slug: str):
     # nothing without the number the farmer should be holding out for.
     prices = _rows_for(commodity, state=state, district=district) \
         or _rows_for_district(idx, cs, ss, ds)
-    st = _stats(prices) if prices else {"avg": None, "lo": None, "hi": None, "n": 0}
+    # Rows of the newest reported day only, because the note prints the price
+    # beside that day's date — see _newest_day_rows.
+    st = (_stats(_newest_day_rows(prices)) if prices
+          else {"avg": None, "lo": None, "hi": None, "n": 0})
     fresh_iso = _fresh_iso(idx, cs, ss, ds)
     as_of_hi  = _as_of_hi(fresh_iso)   # dates the price below, not the visit
 

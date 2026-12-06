@@ -38,6 +38,10 @@ FEED = [
     ("Nagina APMC",  "Other",  [(2, 2605)]),
 ]
 HEADLINE = round((2650 + 2620 + 2585 + 2605) / 4)   # 2615, as the live page read
+# Since 7 Dec 2026 the board averages only the rows reported on its own date
+# (6 Aug). Nagina last reported on 2 Aug, so it stays a dated card below the
+# board and is not in the number printed beside "6 अगस्त".
+SAME_DAY = round((2650 + 2620 + 2585) / 3)          # 2618
 
 
 @pytest.fixture()
@@ -87,17 +91,25 @@ def prices(district):
 
 
 def test_headline_is_still_the_district_average(prices):
-    """Pins the number the rest of the page has to agree with."""
+    """_stats itself still averages whatever it is given."""
     assert bhav._stats(prices)["avg"] == HEADLINE
+
+
+def test_board_averages_only_its_own_day(prices):
+    """The number printed beside the date is built from that date's reports.
+    Nagina's 2 Aug ₹2,605 is four days old and must not be in it."""
+    today = bhav._newest_day_rows(prices)
+    assert {p["market"] for p in today} == {"Bijnaur APMC", "Haldaur APMC"}
+    assert bhav._stats(today)["avg"] == SAME_DAY
 
 
 def test_chart_ends_on_the_headline_price(prices):
     """The one guarantee the whole fix exists for: the last point of the trend
     line IS the big number above it. It used to be ₹2,650 under a ₹2,615."""
-    series = bhav._district_series(prices, END_ISO, HEADLINE)
+    series = bhav._district_series(prices, END_ISO, SAME_DAY)
 
     assert series, "a district with four reporting days must draw a chart"
-    assert series[-1] == HEADLINE
+    assert series[-1] == SAME_DAY
 
 
 def test_trend_is_the_district_not_its_chattiest_mandi(prices):
@@ -106,7 +118,7 @@ def test_trend_is_the_district_not_its_chattiest_mandi(prices):
     sparks = [[v for v in (bhav._num(x) for x in (p.get("spark") or [])) if v]
               for p in prices]
     old = max(sparks, key=len)
-    series = bhav._district_series(prices, END_ISO, HEADLINE)
+    series = bhav._district_series(prices, END_ISO, SAME_DAY)
 
     assert old[-1] == 2650, "fixture no longer reproduces the reported bug"
     assert series != old
@@ -120,34 +132,41 @@ def test_one_point_per_calendar_day(prices):
     and closes on the page's own data date (6 Aug) — five consecutive days,
     even though no single mandi filed on all five.
     """
-    series = bhav._district_series(prices, END_ISO, HEADLINE)
+    series = bhav._district_series(prices, END_ISO, SAME_DAY)
 
     assert len(series) == (date(2026, 8, 6) - date(2026, 8, 2)).days + 1 == 5
 
 
-def test_every_point_averages_the_same_mandis(prices):
-    """A mandi that skips a day carries its last rate forward, and one that had
-    not started reporting yet carries its first rate backward.
+def test_each_day_is_what_was_reported_that_day(prices):
+    """A day's point is the average of the rates REPORTED that day — no rate
+    carried in from another day (7 Dec 2026: Lucknow wheat's "2 दिसंबर ₹2,706"
+    held a 30 Nov lot). 2 Aug is Nagina alone because Nagina alone reported."""
+    series = bhav._district_series(prices, END_ISO, SAME_DAY)
 
-    Without both fills the line moves when the *set of mandis* changes rather
-    than when a price does — on this fixture, 2 Aug would be Nagina's ₹2,605
-    alone and the chart would open with a ₹17 "drop" nobody traded.
-    """
-    series = bhav._district_series(prices, END_ISO, HEADLINE)
-
-    assert series == [2622, 2622, 2622, 2597, 2615]
-    assert min(series) > 2500, "a point built from a shrunken mandi set"
+    assert series == [2605,
+                      round((2675 + 2599) / 2),
+                      round((2690 + 2610 + 2585) / 3),
+                      round((2590 + 2600 + 2593) / 3),
+                      SAME_DAY]
 
 
-def test_day_move_is_yesterday_to_today(prices):
-    """The headline delta comes off the same series, so "कल से" is measured
-    from the previous calendar day — not from an average of per-mandi
-    percentages whose base dates differ by up to a week (the old +0.9%)."""
-    series = bhav._district_series(prices, END_ISO, HEADLINE)
-    move = round((series[-1] - series[-2]) / series[-2] * 100, 1)
+def test_day_move_is_like_for_like(prices):
+    """The move compares the mandis that reported on 6 Aug with THEIR OWN
+    5 Aug reports, so a change in which mandis reported cannot show up as a
+    price move. All three last reported on 5 Aug, so it is "कल से"."""
+    d = bhav._district_daily(prices, END_ISO, SAME_DAY)
+    rupees, pct, prev = d["moves"][date(2026, 8, 6)]
 
-    assert move == 0.7
-    assert move != 0.9, "still the mean-of-percentages number"
+    assert rupees == round((2650 + 2620 + 2585 - 2590 - 2600 - 2593) / 3)   # +24
+    assert pct == round((7855 - 7783) / 7783 * 100, 1)
+    assert prev == date(2026, 8, 5)
+    assert bhav._move_label(prev, date(2026, 8, 6)) == "कल से"
+
+
+def test_move_after_a_gap_names_the_real_date():
+    """A previous report two days back is not "कल"."""
+    assert bhav._move_label(date(2026, 11, 30), date(2026, 12, 2)) == "30 नव से"
+    assert bhav._move_label(None, date(2026, 12, 2)) == "पिछली रिपोर्ट से"
 
 
 def test_single_reporting_day_draws_nothing(db_session, district):
@@ -161,13 +180,13 @@ def test_single_reporting_day_draws_nothing(db_session, district):
     db_session.commit()
 
     rows = bhav._rows_for("Wheat", state=STATE, district=DISTRICT)
-    assert bhav._district_series(rows, END_ISO, HEADLINE) == []
+    assert bhav._district_series(rows, END_ISO, SAME_DAY) == []
 
 
 def test_no_reported_date_draws_nothing(prices):
     """Without a date to end on there is no window, and dead-reckoning one from
     the clock would date the line by the visit instead of by the data."""
-    assert bhav._district_series(prices, "", HEADLINE) == []
+    assert bhav._district_series(prices, "", SAME_DAY) == []
 
 
 def test_axis_counts_days_not_points():
@@ -204,14 +223,18 @@ def page(district, db_session, client):
 
 
 def test_rendered_panel_quotes_one_number(page):
-    """End to end: the headline, the sell-signal and the chart heading are the
+    """End to end: the headline, the week note and the chart heading are the
     three places the page used to contradict itself."""
-    assert "₹2,615</div>" in page or "₹2,615<small>" in page
-    # The price board (5 Dec 2026) prints the day-on-day move as its own row:
-    # "कल से ······ ▲ +0.7%".
+    assert "₹2,618<small>" in page
+    assert "₹2,615<small>" not in page, "a 2 Aug rate is back in the 6 Aug average"
+    # Like-for-like move, as its own board row: "कल से ······ ▲ +0.9%".
     assert ('<span class="k">कल से</span><span class="dt"></span>'
-            '<span class="v"><span class="up">▲ +0.7%</span></span>') in page
-    assert "5-दिन औसत ₹2,616" in page          # the district's own 5 daily points
+            '<span class="v"><span class="up">▲ +0.9%</span></span>') in page
+    # The same three mandis against their own previous 7 days; no advice.
+    assert "पिछले 7 दिन जैसा" in page
+    assert "इन्हीं मंडियों का 7 दिन का औसत ₹2,616" in page
+    assert "बेचने के लिए" not in page
+    assert "1 पुराने भाव इसमें नहीं जोड़े" in page
     # The history card (6 Dec 2026) took over the trend card; the day count
     # sits in the caption under the daily line.
     assert "गेहूं भाव का इतिहास" in page
@@ -233,4 +256,3 @@ def test_rendered_chart_line_ends_on_the_headline(page):
     assert labels, "chart lost its rupee gridlines"
     assert min(labels) <= 2615 <= max(labels)
     assert "₹2,651" not in page, "the single-variety average is back"
-    assert "+0.9%" not in page, "the mean-of-percentages delta is back"
