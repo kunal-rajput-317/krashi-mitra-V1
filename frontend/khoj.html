@@ -927,6 +927,7 @@
   <!-- Universal page shell -->
   <link rel="stylesheet" href="km-shell.css">
   <link rel="stylesheet" href="km-skeleton.css">   <!-- .km-sk loading blocks -->
+  <link rel="stylesheet" href="bhav-ask.css">       <!-- स्मार्ट खोज price answer card -->
 </head>
 <body>
 
@@ -1097,6 +1098,14 @@
       <div class="popular-queries">
         <div class="popular-label" data-t="popular_label">🔥 Popular Queries</div>
         <div class="popular-grid">
+          <div class="popular-query-pill" onclick="runPopularQuery('आज का गेहूं भाव लखनऊ')">
+            <span class="pq-icon">💰</span>
+            <div>
+              <div class="pq-text">आज का गेहूं भाव लखनऊ</div>
+              <div class="pq-sub">फसल + ज़िला लिखें, सीधे भाव का पेज</div>
+            </div>
+            <span class="pq-arrow">›</span>
+          </div>
           <div class="popular-query-pill" onclick="runPopularQuery('गेहूँ में पीली पत्ती का इलाज')">
             <span class="pq-icon">🌾</span>
             <div>
@@ -1517,10 +1526,48 @@
     document.getElementById("search-results-list").style.display = "block";
   }
 
+  // ── स्मार्ट खोज ──
+  // A price question ("aaj ka gehu bhav lucknow", "लखनऊ गेहूं का भाव") gets a
+  // card on top that points at the right /bhav page: crop, place, mandis,
+  // date and the price move — never the rate itself, which stays on the page
+  // (routes/smart_search.py explains why). The query is not stored. Location is sent only
+  // if the farmer already shared it on this site (km_geo, rounded to ~1 km),
+  // and only so a crop-only question can show the nearest mandi.
+  let askSeq = 0;
+
+  function askParams(q) {
+    const p = new URLSearchParams({ q });
+    try {
+      const g = JSON.parse(localStorage.getItem("km_geo") || "null");
+      if (g && g.status === "granted" && isFinite(g.lat) && isFinite(g.lon)) {
+        p.set("lat", (+g.lat).toFixed(2));
+        p.set("lon", (+g.lon).toFixed(2));
+      }
+    } catch (e) { /* no stored spot — the card still answers */ }
+    return p;
+  }
+
+  async function askBhav(q) {
+    const ctl = window.AbortController ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 12000) : null;   // a cold server builds its name list first
+    try {
+      const res = await fetch(`${window.KRASHIMITRA_API_BASE}/bhav/api/ask?${askParams(q)}`,
+                              ctl ? { signal: ctl.signal } : {});
+      const d = await res.json();
+      return d && d.ok && d.html ? d : null;
+    } catch {
+      return null;               // offline / server asleep — the KB still answers
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   async function doSearch() {
     const q = document.getElementById("search-input").value.trim();
     if (!q) return;
+    const seq = ++askSeq;
     showSearchLoading();
+    const askPromise = askBhav(q);     // in parallel with the searches below
 
     // 1️⃣ Local knowledge base — answers instantly & works offline
     //    (hundreds of curated farmer Q&As embedded in this page)
@@ -1545,6 +1592,8 @@
       /* server asleep / offline — local KB still answers the farmer */
     }
 
+    if (seq !== askSeq) return;        // a newer search has started — drop this one
+
     renderWeatherContext(weatherCtx);
 
     // 3️⃣ Merge: local KB first (curated & comprehensive), then unique server extras
@@ -1552,19 +1601,43 @@
       ? mergeResults(localResults, serverResults)
       : (localResults.length ? localResults : serverResults);
 
-    renderSearchResults(merged, q);
+    // 4️⃣ The price card. With other results the farmer sees them at once and
+    //    the card slides in on top when it arrives; with none, wait for it
+    //    rather than flash "कोई result नहीं मिला" first.
+    if (merged.length) {
+      renderSearchResults(merged, q);
+      askPromise.then(ask => { if (seq === askSeq) showAskCard(ask); });
+    } else {
+      const ask = await askPromise;
+      if (seq !== askSeq) return;
+      renderSearchResults(merged, q, false, ask);
+      if (ask && window.kmTrack) kmTrack("smart_search", { kind: ask.kind });
+    }
+  }
+
+  function showAskCard(ask) {
+    if (!ask) return;
+    const c = document.getElementById("search-cards-container");
+    if (!c) return;
+    c.insertAdjacentHTML("afterbegin", `<div class="ask-slot">${ask.html}</div>`);
+    if (window.kmTrack) kmTrack("smart_search", { kind: ask.kind });
   }
 
 
-  function renderSearchResults(results, query, serverError=false) {
+  function renderSearchResults(results, query, serverError=false, ask=null) {
     const c = document.getElementById("search-cards-container");
     showSearchResults();
+    const askSlot = ask ? `<div class="ask-slot">${ask.html}</div>` : "";
     if (serverError) {
       c.innerHTML = `<div class="search-no-results">
         <div style="font-size:34px;margin-bottom:10px;">⚠️</div>
         <div style="font-weight:700;color:var(--text-mid);margin-bottom:6px;">Server connect नहीं हुआ</div>
         <div style="font-size:12px;">FastAPI backend चला रहे हैं? <code>uvicorn main:app</code></div>
       </div>`; return;
+    }
+    if (!results.length && askSlot) {
+      c.innerHTML = askSlot;
+      return;
     }
     if (!results.length) {
       c.innerHTML = `<div class="search-no-results">
@@ -1576,7 +1649,7 @@
         </button>
       </div>`; return;
     }
-    c.innerHTML = results.map((r, i) => buildResultCard(r, i)).join("");
+    c.innerHTML = askSlot + results.map((r, i) => buildResultCard(r, i)).join("");
   }
 
   // ── Weather context rendering ──

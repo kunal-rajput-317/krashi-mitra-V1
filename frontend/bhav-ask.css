@@ -1,0 +1,73 @@
+/* ============================================================
+   स्मार्ट खोज — the price teaser card (routes/smart_search.py renders it;
+   it never shows the rate, which stays on the /bhav page).
+   Loaded by khoj.html and by /find, so the card looks the same on both.
+   Colours read the page's own tokens, with the shell's values as fallback.
+   Mobile first: built for a 390 px screen, tap rows ≥ 44 px.
+   ============================================================ */
+.ask-slot:empty{display:none}
+.ask-slot{margin:0 0 16px}
+
+.ask-card{position:relative;overflow:hidden;background:#fff;
+  border:1px solid var(--border,#e5e9e6);border-radius:18px;
+  padding:18px 16px 12px;box-shadow:0 6px 22px rgba(26,60,46,.08);
+  color:var(--text-dark,#1a2e23);text-align:left;animation:ask-in .22s ease-out}
+.ask-card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;
+  background:linear-gradient(90deg,var(--green-mid,#2d6a4f),var(--green-light,#52b788))}
+@keyframes ask-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ask-card{animation:none}}
+
+.ask-top{display:flex;align-items:center;gap:12px}
+.ask-thumb{flex:none;width:48px;height:48px;border-radius:12px;object-fit:cover;
+  background:var(--green-pale,#d8f3dc)}
+.ask-thumb-none{display:inline-flex;align-items:center;justify-content:center;font-size:24px}
+.ask-head{min-width:0}
+.ask-where{margin:0;font-size:12.5px;font-weight:600;line-height:1.35;color:var(--text-mid,#4a5a52)}
+.ask-title{margin:2px 0 0;font-size:18px;font-weight:800;line-height:1.3;
+  color:var(--green-dark,#1a3c2e)}
+
+/* The card never prints the rate — that stays on the /bhav page. In its place:
+   which way the price moved, and the price line itself, hidden. */
+.ask-move{display:inline-flex;align-items:baseline;gap:6px;margin:14px 0 0;padding:4px 12px;
+  border-radius:999px;font-size:17px;font-weight:800;line-height:1.4}
+.ask-move span{font-size:12px;font-weight:600;opacity:.85}
+.ask-move.up{color:#1b7a3d;background:#e3f6e9}
+.ask-move.dn{color:#b4372b;background:#fdecea}
+.ask-move.flat{font-size:14px;color:var(--green-dark,#1a3c2e);background:var(--green-pale,#d8f3dc)}
+.ask-lock{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:10px 0 2px}
+.ask-lock b{font-size:28px;font-weight:800;line-height:1.1;letter-spacing:1px;
+  color:var(--green-dark,#1a3c2e);opacity:.28;user-select:none}
+.ask-lock span{font-size:13px;font-weight:600;color:var(--text-mid,#4a5a52)}
+.ask-meta{margin:2px 0 0;font-size:13px;line-height:1.5;color:var(--text-mid,#4a5a52)}
+.ask-age{display:inline-block;margin:8px 0 0;padding:2px 10px;border-radius:999px;
+  font-size:12px;font-weight:700;color:#8a5a00;background:#fef3c7}
+
+.ask-list{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--border,#e5e9e6)}
+.ask-list li{margin:0}
+.ask-list a{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:46px;padding:8px 2px;border-bottom:1px solid var(--border,#e5e9e6);
+  color:inherit;text-decoration:none}
+.ask-list a:active{background:var(--green-pale,#d8f3dc)}
+.ask-li-name{min-width:0;font-size:14px;font-weight:600;line-height:1.35}
+.ask-li-name small{display:block;font-size:11px;font-weight:500;color:var(--text-soft,#7c8983)}
+.ask-list b{flex:none;font-size:13px;font-weight:700;color:var(--green-mid,#2d6a4f);white-space:nowrap}
+
+.ask-tip{margin:12px 0 0;padding:8px 10px;border-radius:10px;font-size:12.5px;line-height:1.5;
+  color:var(--text-mid,#4a5a52);background:var(--green-pale,#d8f3dc)}
+.ask-also{display:flex;flex-wrap:wrap;gap:6px 12px;margin:10px 0 0;font-size:13px;
+  color:var(--text-mid,#4a5a52)}
+.ask-also a{font-weight:700;color:var(--green-mid,#2d6a4f);text-decoration:none}
+
+.ask-go{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:14px;
+  border-radius:12px;background:var(--green-mid,#2d6a4f);color:#fff;font-size:15px;
+  font-weight:700;text-decoration:none;transition:transform .12s}
+.ask-go:active{transform:scale(.98)}
+.ask-src{margin:10px 0 0;font-size:11px;line-height:1.4;text-align:center;
+  color:var(--text-soft,#7c8983)}
+
+/* while the price is being looked up */
+.ask-wait{height:150px;border-radius:18px;
+  background:linear-gradient(90deg,#eef3ef 25%,#f7faf8 50%,#eef3ef 75%);
+  background-size:200% 100%;animation:ask-shimmer 1.1s linear infinite}
+@keyframes ask-shimmer{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.ask-wait{animation:none}}

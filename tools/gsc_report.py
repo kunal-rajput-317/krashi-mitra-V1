@@ -198,11 +198,18 @@ def main() -> int:
     for r in pages:
         f = fam[_section(r["page"])]
         f[0] += r["clicks"]; f[1] += r["impressions"]; f[2] += 1
+    prev_fam = defaultdict(lambda: [0, 0])  # clicks, impressions
+    for r in prev_pages:
+        f = prev_fam[_section(r["page"])]
+        f[0] += r["clicks"]; f[1] += r["impressions"]
     rows = sorted(fam.items(), key=lambda kv: -kv[1][1])[:12]
     print(f"\n── by page family ── ({len(pages):,} URLs earned an impression)")
-    _fmt([[k, f"{v[2]:,}", f"{v[0]:,}", f"{v[1]:,}",
+    _fmt([[k, f"{v[2]:,}", f"{v[0]:,}", f"{prev_fam[k][0]:,}",
+           delta(v[0], prev_fam[k][0]), f"{v[1]:,}",
+           delta(v[1], prev_fam[k][1]),
            f"{v[0]/v[1]*100:.2f}%" if v[1] else "—"] for k, v in rows],
-         ["family", "urls", "clicks", "impr", "CTR"], [22, 7, 8, 9, 7])
+         ["family", "urls", "clicks", "was", "Δclk", "impr", "Δimpr", "CTR"],
+         [22, 7, 8, 8, 6, 9, 6, 7])
 
     # ── the CTR opportunity: seen a lot, clicked rarely ───────
     # Ranking in the top 10 and still not being clicked is a title/snippet

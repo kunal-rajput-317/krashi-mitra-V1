@@ -420,6 +420,10 @@ app.include_router(admin_route.router)
 from backend.routes import share as share_route
 app.include_router(share_route.router)  # OG link previews for shared mandi links
 
+# Before bhav_route: its /bhav/{c_slug}/{x_slug} would otherwise swallow /bhav/api/ask.
+from backend.routes import smart_search as smart_search_route
+app.include_router(smart_search_route.router)  # स्मार्ट खोज — /bhav/api/ask price answer card
+
 from backend.routes import bhav as bhav_route
 app.include_router(bhav_route.router)   # SEO price pages (/bhav/*) + /bhav/sitemap.xml
 

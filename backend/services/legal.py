@@ -78,6 +78,19 @@ NO_LIABILITY_MACHINE = (
 
 MACHINE_NOTE = f"{_CAUTION}{SAFETY_MACHINE} {NO_LIABILITY_MACHINE}"
 
+# ── Machines a farmer buys: the tractor guides ──────────────
+# Same safety half. The liability half cannot be the hire one — there is no
+# owner and no hirer in "which tractor should I buy" — so it names the maker
+# and the dealer instead, and says the guide recommends no company or model.
+NO_LIABILITY_MACHINE_GUIDE = (
+    "यह सामान्य जानकारी है, किसी कंपनी या मॉडल की सिफ़ारिश नहीं। मशीन की "
+    "क्वालिटी, वारंटी और सर्विस की ज़िम्मेदारी बनाने वाली कंपनी और डीलर की है — "
+    "खरीद या इस्तेमाल से किसी दुर्घटना, खराबी या नुकसान के लिए कृषि मित्र "
+    "ज़िम्मेदार नहीं है।"
+)
+
+MACHINE_GUIDE_NOTE = f"{_CAUTION}{SAFETY_MACHINE} {NO_LIABILITY_MACHINE_GUIDE}"
+
 # ── The one-line version ────────────────────────────────────
 # For a place with no notice box of its own: the affiliate shelf on /bhav's
 # district pages, which lists a neem-oil pesticide beside a wheat price and

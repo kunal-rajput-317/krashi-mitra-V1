@@ -325,6 +325,9 @@ IMAGES = {
     # carries AdSense — so it is not used.)
     "ganna-satta-parchi-up":
         "File.sugacane crop.jpg",
+    # SAP 2026-27 page: a UP sugar mill (Raja ka Sahaspur, Moradabad), where the
+    # rate is actually paid. Distinct from the field and harvest shots above.
+    "up-ganna-mulya-2026-27": "Sugar Mill, Raja ka Sahaspur.jpg",
     "rabi-makka-ki-kheti": "A winter crop of maize near Sei dam in Kotra tehsil, Udaipur district, Rajasthan, in May 2019.jpg",
     "pashu-khurpaka-muhpaka-fmd": "Dairy Project at Kasturbagram Rural Institute, Indore.jpg",
 
@@ -506,6 +509,12 @@ IMAGES = {
     # Tamil Nadu (Yercaud-elango, CC BY-SA 4.0). Chosen over a sharper field
     # photo from Iran because the guide prefers Indian subject matter.
     "tarbooz-ki-kheti": "Citrullus lanatus-2-mundagampady-yercaud-salem-India.jpg",
+
+    # ── दिसंबर 2026 — ट्रैक्टर गाइड (no model, no brand in the copy) ─────────
+    "tractor-kitne-hp-ka-le": "Tractor in North India 2017.jpg",
+    "purana-tractor-kharidne-se-pehle-janch": "A Faulty Tractor in the Mechanical Workshop for Repair.jpg",
+    "tractor-registration-rc-transfer": "Tractors Punjab.jpg",
+    "tractor-servicing-dekhbhal": "Elderly farmer repairing vintage tractor inside a rural workshop.jpg",
 }
 
 # In-body illustrations on the hand-written articles.

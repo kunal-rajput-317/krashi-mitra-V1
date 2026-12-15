@@ -169,3 +169,32 @@ def test_the_bhav_shelf_carries_the_one_line_version():
     html = _kheti_saman_html("wheat", "गेहूं")
     assert "lead-card" in html, "the shelf itself stopped rendering"
     assert legal.SHELF_CAUTION in html
+
+
+# ── the tractor guides (2026-12-10) ──────────────────────────
+# Buying guides, not a shop: no seller, no hirer. They carry the buyer's
+# variant of the machine notice, imported from legal.py by each content module.
+
+TRACTOR_GUIDES = [
+    "tractor-kitne-hp-ka-le",
+    "purana-tractor-kharidne-se-pehle-janch",
+    "tractor-registration-rc-transfer",
+    "tractor-servicing-dekhbhal",
+]
+
+
+def test_machine_guide_note_keeps_both_halves():
+    assert legal.SAFETY_MACHINE in legal.MACHINE_GUIDE_NOTE
+    assert "ज़िम्मेदार नहीं" in legal.MACHINE_GUIDE_NOTE
+    assert "सिफ़ारिश नहीं" in legal.MACHINE_GUIDE_NOTE
+
+
+@pytest.mark.parametrize("slug", TRACTOR_GUIDES)
+def test_tractor_guides_print_the_machine_notice(slug):
+    from pathlib import Path
+    page = Path(__file__).resolve().parent.parent / "frontend" / "articles" / f"{slug}.html"
+    doc = page.read_text(encoding="utf-8")
+    assert legal.MACHINE_GUIDE_NOTE in doc, f"{slug} lost the safety/no-liability notice"
+    # Guides only: no loan or EMI tool, no Offer schema (LEGAL_RULES §1, §3).
+    assert '"Offer"' not in doc and "AggregateOffer" not in doc
+    assert "EMI कैलकुलेटर" not in doc

@@ -1328,6 +1328,31 @@ def _move_label(prev: date | None, end: date | None) -> str:
     return "पिछली रिपोर्ट से"
 
 
+def _board_move(daily: dict | None, today_rows: list) -> tuple:
+    """(pct or None, "कल से" / "30 नव से" / "पिछली रिपोर्ट से") — the move the
+    district board prints. One function, because the स्मार्ट खोज card
+    (routes/smart_search) prints the same move and must never disagree.
+
+    Like-for-like from _district_daily when there is history; otherwise
+    (the mandi_last_seen rescue path) the per-row deltas of the rows on the
+    board, whose base dates can differ, hence "पिछली रिपोर्ट से"."""
+    pct, label = None, "पिछली रिपोर्ट से"
+    mv = (daily.get("moves") or {}).get(daily["days"][-1]) if daily else None
+    if mv:
+        pct, label = mv[1], _move_label(mv[2], daily["days"][-1])
+    if pct is not None:
+        return pct, label
+    pcts = []
+    for p in today_rows:
+        try:
+            v = float(p.get("change_pct"))
+            if v:
+                pcts.append(v)
+        except (TypeError, ValueError):
+            pass
+    return (round(sum(pcts) / len(pcts), 1) if pcts else None), label
+
+
 def _stats(prices: list) -> dict:
     """Average/min/max modal price, plus a mandi count that counts mandis rather
     than rows (one mandi can report several varieties)."""
@@ -4521,6 +4546,11 @@ def _median_by(rows: list, key: str) -> dict:
 # form, works with no JS, crawlable. Deliberately noindex: unbounded ?q=
 # values would otherwise mint endless thin duplicate pages in the index;
 # the real crop/product pages linked from the results are what should rank.
+#
+# A whole question ("aaj ka gehu bhav lucknow") matches no crop name as a
+# substring, so it used to land on "कोई परिणाम नहीं मिला". routes/smart_search
+# reads such a question and its card (crop, place, mandis, the price move and
+# a link to the page — never the rate itself) now sits above the results.
 # ════════════════════════════════════════════════════════════
 _FIND_LIMIT = 24
 
@@ -4550,8 +4580,17 @@ loading="lazy" width="240" height="120">
 def find(q: str = ""):
     from backend.routes.product import _get_products  # lazy: product.py imports bhav at module load, so the reverse import must happen after both modules are ready
 
+    from backend.routes import smart_search  # lazy: smart_search imports this module
+
     query = q.strip().lower()
     idx = _get_index()
+
+    ask = None
+    if query:
+        try:
+            ask = smart_search.answer(q)
+        except Exception:                 # the plain results below still render
+            logger.exception("/find: smart search failed")
 
     crop_hits = []
     if query:
@@ -4572,7 +4611,7 @@ def find(q: str = ""):
                 product_hits.append(p)
         product_hits = product_hits[:_FIND_LIMIT]
 
-    sections = []
+    sections = [f'<div class="ask-slot">{ask["html"]}</div>'] if ask else []
     if crop_hits:
         sections.append(
             f'<h2>मंडी भाव ({len(crop_hits)})</h2>'
@@ -4585,6 +4624,9 @@ def find(q: str = ""):
     if not query:
         heading = "फसल या उत्पाद खोजें"
         sub = 'फसल का नाम (जैसे गेहूं, प्याज) या उत्पाद का नाम (जैसे DAP, नीम तेल) लिखकर खोजें।'
+    elif ask and not crop_hits and not product_hits:
+        heading = f'"{escape(q)}"'
+        sub = ""
     elif not crop_hits and not product_hits:
         heading = f'"{escape(q)}" के लिए कोई परिणाम नहीं मिला'
         sub = ('<div class="cta-row">'
@@ -4616,6 +4658,7 @@ def find(q: str = ""):
 {_ICON}
 {_FONTS}
 {SHELL_CSS_LINK}
+<link rel="stylesheet" href="{_asset('bhav-ask.css')}">
 </head>
 <body>
 {_header("")}
@@ -9357,24 +9400,7 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
     # Until 7 Dec 2026 this was the carried-forward district average against
     # the previous CALENDAR day, so Lucknow wheat printed "कल से -0.2%" when
     # nothing was reported the day before and the comparison was with 30 Nov.
-    avg_pct, move_from = None, "पिछली रिपोर्ट से"
-    mv = (daily.get("moves") or {}).get(daily["days"][-1]) if daily else None
-    if mv:
-        avg_pct = mv[1]
-        move_from = _move_label(mv[2], daily["days"][-1])
-    if avg_pct is None:
-        # No usable history (the mandi_last_seen rescue path) — fall back to the
-        # per-row deltas of the rows on the board, which are all such a page
-        # has. Their base dates can differ, hence "पिछली रिपोर्ट से".
-        pcts = []
-        for p in today_rows:
-            try:
-                v = float(p.get("change_pct"))
-                if v:
-                    pcts.append(v)
-            except (TypeError, ValueError):
-                pass
-        avg_pct = round(sum(pcts) / len(pcts), 1) if pcts else None
+    avg_pct, move_from = _board_move(daily, today_rows)
     # ── THE DECISION LAYER ──────────────────────────────────
     # Comparison against other districts is LAZY-LOADED via
     # /bhav/api/tier4-extras — this was the #1 cause of 504s because it

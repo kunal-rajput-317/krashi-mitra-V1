@@ -133,7 +133,7 @@
         "name": "आज गेहूं का मंडी भाव क्या है?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "UP की ज़्यादातर मंडियों में गेहूं का भाव सरकारी MSP ₹2,425 प्रति क्विंटल (2025-26) के आस-पास रहता है; अच्छी क्वालिटी ₹2,700 तक बिकती है। जिलेवार आज का LIVE भाव krashimitra.in/bhav/wheat पर देखें — भाव रोज़ भारत सरकार के data.gov.in (Agmarknet) से अपडेट होते हैं।"
+          "text": "गेहूं का सरकारी MSP ₹2,585 प्रति क्विंटल है (रबी विपणन सीजन 2026-27)। मंडी का भाव हर मंडी में अलग होता है और किस्म व क्वालिटी के साथ बदलता है। अपने जिले की मंडी का भाव, उसकी रिपोर्ट की तारीख़ के साथ, गेहूं भाव पेज पर देखें। भाव भारत सरकार के data.gov.in (Agmarknet) से आते हैं, और हर मंडी रोज़ रिपोर्ट नहीं करती।"
         }
       },
       {
@@ -141,7 +141,7 @@
         "name": "यूरिया और DAP खाद की सरकारी कीमत क्या है?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "यूरिया की सरकारी कीमत ₹266.50 प्रति बोरी (45 किग्रा) और DAP ₹1,350 प्रति बोरी (50 किग्रा) है (2025-26) — सहकारी समिति या सरकारी दुकान पर। खुले बाजार में DAP ₹2,400–2,600 तक मिलती है। फसलवार सही समय की जानकारी KrashiMitra की यूरिया व DAP गाइड में है।"
+          "text": "यूरिया की सरकारी कीमत ₹266.50 प्रति बोरी (45 किग्रा) और DAP ₹1,350 प्रति बोरी (50 किग्रा) है, जो बोरी पर छपी MRP होती है — सहकारी समिति या सरकारी दुकान पर। खुले बाजार में DAP ₹2,400–2,600 तक मिलती है। फसलवार सही समय की जानकारी KrashiMitra की यूरिया व DAP गाइड में है।"
         }
       },
       {
@@ -157,7 +157,7 @@
         "name": "KrashiMitra क्या है और क्या यह मुफ्त है?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "KrashiMitra (कृषि मित्र) किसानों के लिए मुफ्त डिजिटल साथी है — पूरे भारत की मंडियों के LIVE भाव, UP के 75 जिलों का जिलेवार मौसम व खेती सलाह, सरकारी योजनाओं की जानकारी और AI कृषि सहायक, सब हिंदी में। कोई शुल्क नहीं, कोई सदस्यता नहीं।"
+          "text": "KrashiMitra (कृषि मित्र) किसानों के लिए मुफ्त डिजिटल साथी है — पूरे भारत की मंडियों के भाव (रिपोर्ट की तारीख़ के साथ), UP के 75 जिलों का जिलेवार मौसम व खेती सलाह, सरकारी योजनाओं की जानकारी और AI कृषि सहायक, सब हिंदी में। कोई शुल्क नहीं, कोई सदस्यता नहीं।"
         }
       }
     ]
@@ -1078,6 +1078,28 @@
       align-items: center;
       justify-content: space-between;
     }
+    /* District bar — one pick drives both the weather and the mandi card */
+    .home-place { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin: 0 0 10px; padding: 8px 8px 8px 12px; background: #f3f8f4;
+      border: 1px solid #dbe9df; border-radius: 12px; }
+    .home-place-txt { min-width: 0; font-size: 14px; font-weight: 600; color: var(--green-dark, #1a3c2e); }
+    .home-place-tag { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px;
+      background: #fff4d6; color: #7a5a00; font-size: 11px; font-weight: 600; vertical-align: middle; }
+    .home-place-tag[hidden] { display: none; }
+    .home-place-btn { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--green-mid, #2d6a4f); background: #fff; color: var(--green-mid, #2d6a4f);
+      font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .home-place-form { display: grid; gap: 10px; margin: 0 0 12px; padding: 12px; background: #fff;
+      border: 1px solid #dbe9df; border-radius: 12px; }
+    .home-place-form[hidden] { display: none; }
+    .home-place-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: #3d4f44; }
+    .home-place-form select { min-height: 44px; padding: 0 10px; border: 1px solid #c9d9ce; border-radius: 10px;
+      background: #fff; font: inherit; font-size: 15px; color: var(--green-dark, #1a3c2e); }
+    .home-place-save { min-height: 44px; border: 0; border-radius: 10px; background: var(--green-mid, #2d6a4f);
+      color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .home-place-save:disabled { opacity: .5; cursor: default; }
+    .home-place-note { margin: 0; font-size: 12px; color: #5c6f63; }
+
     .weather-loc {
       font-size: 13px;
       opacity: 0.85;
@@ -2498,10 +2520,26 @@
     <a class="section-link" href="weather.html">विस्तार →</a>
   </div>
 
+  <!-- The farmer's district: one choice for the weather AND the mandi card,
+       kept on his phone only (localStorage km_home_place). Until he picks one,
+       the default is shown with a "डिफ़ॉल्ट जिला" tag so it never passes for his. -->
+  <div class="home-place" id="home-place">
+    <span class="home-place-txt">📍 <span id="home-place-name">मेरठ, उत्तर प्रदेश</span>
+      <span class="home-place-tag" id="home-place-tag">डिफ़ॉल्ट जिला</span></span>
+    <button type="button" class="home-place-btn" id="home-place-btn"
+            aria-expanded="false" aria-controls="home-place-form">जिला बदलें</button>
+  </div>
+  <div class="home-place-form" id="home-place-form" hidden>
+    <label>राज्य <select id="hp-state" disabled><option value="">— राज्य चुनें —</option></select></label>
+    <label>ज़िला <select id="hp-district" disabled><option value="">— ज़िला चुनें —</option></select></label>
+    <button type="button" class="home-place-save" id="hp-save" disabled>सेव करें</button>
+    <p class="home-place-note" id="hp-msg">आपका चुना जिला सिर्फ़ इसी फ़ोन में सहेजा जाता है।</p>
+  </div>
+
   <div class="weather-card" id="weather-snap">
     <div class="weather-row">
       <div>
-        <div class="weather-loc">📍 <span id="w-district">मेरठ</span>, UP</div>
+        <div class="weather-loc">📍 <span id="w-district">मेरठ</span><span id="w-state">, UP</span></div>
         <div class="weather-temp" id="w-temp">—<span class="weather-unit">°C</span></div>
         <div class="weather-cond" id="w-cond">UP के 75 जिलों का ताज़ा मौसम और फसल सलाह — मुफ्त</div>
       </div>
@@ -2547,8 +2585,8 @@
   <div class="mandi-card">
     <div class="mandi-header-strip">
       <div class="mandi-place">
-        <div class="mandi-place-name" id="mandi-place">UP की मंडियों के आज के भाव</div>
-        <div class="mandi-place-sub">मॉडल भाव · प्रति क्विंटल · पूरे भारत की मंडियाँ — data.gov.in (Agmarknet) से रोज़ अपडेट</div>
+        <div class="mandi-place-name" id="mandi-place">आपके जिले की मंडी के भाव</div>
+        <div class="mandi-place-sub">मॉडल भाव · प्रति क्विंटल · हर भाव के साथ उसकी रिपोर्ट की तारीख़</div>
       </div>
       <span class="mandi-fresh-pill" id="mandi-fresh" hidden>
         <span class="mandi-fresh-dot"></span><span id="mandi-fresh-text"></span>
@@ -3072,11 +3110,11 @@
   <div class="faq-list">
     <details class="faq-item" open>
       <summary>आज गेहूं का मंडी भाव क्या है?</summary>
-      <div class="faq-ans">UP की ज़्यादातर मंडियों में गेहूं का भाव सरकारी MSP ₹2,425 प्रति क्विंटल (2025-26) के आस-पास रहता है; अच्छी क्वालिटी ₹2,700 तक बिकती है। जिलेवार आज का LIVE भाव <a href="/bhav/wheat">गेहूं भाव पेज</a> पर देखें — भाव रोज़ भारत सरकार के data.gov.in (Agmarknet) से अपडेट होते हैं।</div>
+      <div class="faq-ans">गेहूं का सरकारी MSP ₹2,585 प्रति क्विंटल है (रबी विपणन सीजन 2026-27)। मंडी का भाव हर मंडी में अलग होता है और किस्म व क्वालिटी के साथ बदलता है। अपने जिले की मंडी का भाव, उसकी रिपोर्ट की तारीख़ के साथ, <a href="/bhav/wheat">गेहूं भाव पेज</a> पर देखें। भाव भारत सरकार के data.gov.in (Agmarknet) से आते हैं, और हर मंडी रोज़ रिपोर्ट नहीं करती।</div>
     </details>
     <details class="faq-item">
       <summary>यूरिया और DAP खाद की सरकारी कीमत क्या है?</summary>
-      <div class="faq-ans">यूरिया की सरकारी कीमत ₹266.50 प्रति बोरी (45 किग्रा) और DAP ₹1,350 प्रति बोरी (50 किग्रा) है (2025-26) — सहकारी समिति या सरकारी दुकान पर। खुले बाजार में DAP ₹2,400–2,600 तक मिलती है। फसलवार सही समय की जानकारी <a href="articles/urea-guide-up">यूरिया गाइड</a> व <a href="articles/dap-guide-up">DAP गाइड</a> में है।</div>
+      <div class="faq-ans">यूरिया की सरकारी कीमत ₹266.50 प्रति बोरी (45 किग्रा) और DAP ₹1,350 प्रति बोरी (50 किग्रा) है, जो बोरी पर छपी MRP होती है — सहकारी समिति या सरकारी दुकान पर। खुले बाजार में DAP ₹2,400–2,600 तक मिलती है। फसलवार सही समय की जानकारी <a href="articles/urea-guide-up">यूरिया गाइड</a> व <a href="articles/dap-guide-up">DAP गाइड</a> में है।</div>
     </details>
     <details class="faq-item">
       <summary>फसल में रोग की पहचान कैसे करें?</summary>
@@ -3084,7 +3122,7 @@
     </details>
     <details class="faq-item">
       <summary>KrashiMitra क्या है और क्या यह मुफ्त है?</summary>
-      <div class="faq-ans">KrashiMitra (कृषि मित्र) किसानों के लिए मुफ्त डिजिटल साथी है — पूरे भारत की मंडियों के LIVE भाव, UP के 75 जिलों का जिलेवार मौसम व खेती सलाह, सरकारी योजनाओं की जानकारी और AI कृषि सहायक, सब हिंदी में। कोई शुल्क नहीं, कोई सदस्यता नहीं।</div>
+      <div class="faq-ans">KrashiMitra (कृषि मित्र) किसानों के लिए मुफ्त डिजिटल साथी है — पूरे भारत की मंडियों के भाव (रिपोर्ट की तारीख़ के साथ), UP के 75 जिलों का जिलेवार मौसम व खेती सलाह, सरकारी योजनाओं की जानकारी और AI कृषि सहायक, सब हिंदी में। कोई शुल्क नहीं, कोई सदस्यता नहीं।</div>
     </details>
   </div>
 </section>
@@ -3123,7 +3161,47 @@
 ══════════════════════════ -->
 <script>
   /* ── Load the live user profile (logged-in farmers only) ── */
-  let WEATHER_DISTRICT = 'Meerut';
+  /* ── The farmer's district — one choice for weather AND mandi ──
+     Both cards used to be hard-wired to Meerut, so a farmer in Nashik read a
+     Meerut forecast with nothing telling him it was not his own. Now:
+       • his pick from "जिला बदलें" is kept in localStorage "km_home_place" —
+         on this phone only, no login, never copied to a profile;
+       • until he picks, Meerut is still shown, but tagged "डिफ़ॉल्ट जिला".
+     Names use the /bhav/api/places spelling (the mandi feed's own), so the
+     mandi card can query them unchanged. */
+  const HOME_PLACE_KEY = 'km_home_place';
+  const HOME_PLACE_DEFAULT = { state: 'Uttar Pradesh', district: 'Meerut',
+                               stateHi: 'उत्तर प्रदेश', districtHi: 'मेरठ' };
+  function homePlaceRead() {
+    try {
+      const p = JSON.parse(localStorage.getItem(HOME_PLACE_KEY) || 'null');
+      if (p && typeof p.state === 'string' && typeof p.district === 'string'
+          && p.state && p.district) return p;
+    } catch (e) {}
+    return null;
+  }
+  let HOME_PLACE_SAVED = homePlaceRead();
+  const homePlace = () => HOME_PLACE_SAVED || HOME_PLACE_DEFAULT;
+
+  /* Weather is cached for UP's 75 districts only, under census names, and the
+     mandi feed spells several of them differently. Any other state has no
+     weather here, and the card says so instead of showing someone else's. */
+  const WEATHER_DISTRICT_ALIAS = {
+    ambedkarnagar: 'Ambedkar Nagar', bulandshahar: 'Bulandshahr', chitrakut: 'Chitrakoot',
+    farukhabad: 'Farrukhabad', gautambudhnagar: 'Gautam Buddha Nagar', kannuj: 'Kannauj',
+    kanpur: 'Kanpur Nagar', khiri: 'Lakhimpur Kheri', lakhimpur: 'Lakhimpur Kheri',
+    pillibhit: 'Pilibhit', raebarelli: 'Raebareli', siddharthnagar: 'Siddharthnagar',
+    sidharthnagar: 'Siddharthnagar', santkabirnagar: 'Sant Kabir Nagar',
+    shrawasti: 'Shravasti', mahrajganj: 'Maharajganj', santravidasnagar: 'Bhadohi',
+    jyotibaphulenagar: 'Amroha', allahabad: 'Prayagraj', faizabad: 'Ayodhya',
+  };
+  function weatherDistrictFor(p) {
+    if (!p || p.state !== 'Uttar Pradesh') return null;
+    // "Jalaun (Orai)" → "Jalaun", "Mau(Maunathbhanjan)" → "Mau"
+    const base = String(p.district).replace(/\(.*?\)/g, '').trim();
+    return WEATHER_DISTRICT_ALIAS[base.toLowerCase().replace(/[^a-z]/g, '')] || base;
+  }
+  let WEATHER_DISTRICT = weatherDistrictFor(homePlace());
 
   async function loadProfile() {
     let name = '';
@@ -3283,13 +3361,50 @@
       '<button class="mandi-retry" onclick="fetchWeather()">फिर कोशिश करें</button>';
   }
 
+  // A district outside UP's 75 (or one the cache does not know): say so plainly.
+  // No retry button — retrying would promise a forecast that is never coming.
+  function weatherNoCoverage() {
+    const p   = homePlace();
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    const temp = document.getElementById('w-temp');
+    if (temp) temp.innerHTML = '—<span class="weather-unit">°C</span>';
+    set('w-humidity', '—');
+    set('w-wind', '—');
+    set('w-district', p.districtHi || p.district);
+    set('w-state', ', ' + (p.stateHi || p.state));
+    set('w-cond', 'इस जिले का मौसम अभी यहाँ उपलब्ध नहीं है');
+    set('w-updated', 'अभी सिर्फ़ उत्तर प्रदेश के 75 जिलों का मौसम दिखता है।');
+    set('w-icon', '🌤️');
+    const rain = document.getElementById('w-rain-pill');
+    if (rain) rain.style.display = 'none';
+    const adv = document.getElementById('w-advice');
+    if (adv) adv.style.display = 'none';
+    const snap = document.getElementById('weather-snap');
+    if (snap) snap.classList.remove('sky-clear', 'sky-cloudy', 'sky-rainy');
+  }
+
+  let weatherSeq = 0;   // a late answer for a district he has since changed away from is dropped
+
   async function fetchWeather() {
+    const seq = ++weatherSeq;
+    if (!WEATHER_DISTRICT) { weatherNoCoverage(); return; }
+    const p = homePlace();
+    const wd = document.getElementById('w-district');
+    if (wd) wd.textContent = p.districtHi || WEATHER_DISTRICT;
+    const ws = document.getElementById('w-state');
+    if (ws) ws.textContent = ', UP';
     weatherSkeleton();
     try {
       const res  = await fetch(`${window.KRASHIMITRA_API_BASE}/api/weather?district=${encodeURIComponent(WEATHER_DISTRICT)}`);
       const json = await res.json();
-      if (!json.success) { weatherFail(); return; }
+      if (seq !== weatherSeq) return;
+      if (!json.success) {
+        if (/मान्य जिला नहीं/.test(json.message || '')) weatherNoCoverage(); else weatherFail();
+        return;
+      }
       const d = json.data;
+      const adv = document.getElementById('w-advice');
+      if (adv) adv.style.display = '';
 
       // Set background colors dynamically based on sky state
       const snapEl = document.getElementById('weather-snap');
@@ -3305,17 +3420,26 @@
         }
       }
 
-      document.getElementById('w-district').textContent = d.district || WEATHER_DISTRICT;
+      document.getElementById('w-district').textContent = p.districtHi || d.district || WEATHER_DISTRICT;
       document.getElementById('w-temp').innerHTML     = `${Math.round(d.temperature || 0)}<span class="weather-unit">°C</span>`;
       document.getElementById('w-cond').textContent   = conditionHindi(d.weather_condition);
       document.getElementById('w-icon').textContent   = conditionIcon(d.weather_condition);
       document.getElementById('w-humidity').textContent = d.humidity ?? '—';
       document.getElementById('w-wind').textContent     = d.wind_speed ?? '—';
-      document.getElementById('w-updated').textContent  = 'अभी अपडेट हुआ';
+      // The reading's real age, not "अभी": the cache refreshes a few times a day.
+      // The server's own stale warning wins when it sends one.
+      const age = d.data_age_minutes;
+      document.getElementById('w-updated').textContent = json.message
+        || (typeof age === 'number' && age >= 0
+              ? (age < 60 ? `${age} मिनट पहले अपडेट` : `${Math.round(age / 60)} घंटे पहले अपडेट`)
+              : '');
 
       if (d.rainfall > 0) {
         document.getElementById('w-rain').textContent = d.rainfall;
         document.getElementById('w-rain-pill').style.display = 'flex';
+      } else {
+        // switching districts must not carry the last district's rain over
+        document.getElementById('w-rain-pill').style.display = 'none';
       }
 
       // Add context-specific agricultural tips for the farmer based on weather
@@ -3337,7 +3461,7 @@
         adviceEl.innerHTML = adviceText;
       }
     } catch {
-      weatherFail();
+      if (seq === weatherSeq) weatherFail();
     }
   }
 
@@ -3404,8 +3528,10 @@
   const MANDI_STATE_HI  = { 'Uttar Pradesh': 'उत्तर प्रदेश' };
   const MANDI_MAX_ROWS  = 6;
 
-  let MANDI_DISTRICT = 'Meerut';
-  let MANDI_STATE    = 'Uttar Pradesh';
+  // The farmer's pick, or the tagged default — see homePlace()
+  let MANDI_DISTRICT = homePlace().district;
+  let MANDI_STATE    = homePlace().state;
+  let mandiSeq       = 0;   // drops a late answer for a district he changed away from
   let mandiLastFetch = 0;
 
   // Same slugify as backend routes/bhav.py (_slugify), so rows deep-link to the real price page
@@ -3628,8 +3754,15 @@
       // because four district names exist in two states each (pratapgarh, bilaspur,
       // hamirpur, balrampur); without it the page merges both states' prices.
       const bhavUrl = `/bhav/${mandiSlug(r.commodity)}/${mandiSlug(r.state || MANDI_STATE)}/${mandiSlug(r.district)}`;
+      // The share carries the day the market REPORTED, never "आज": the
+      // snapshot merges several days, and a forwarded message outlives the
+      // page it came from. No date on the row → no day word at all.
+      const waDate = r.dt
+        ? `\n📅 रिपोर्ट की तारीख़: ${r.dt.getDate()} ${MANDI_HI_MONTHS[r.dt.getMonth()]} ${r.dt.getFullYear()}`
+        : '';
       const waUrl = 'https://wa.me/?text=' + encodeURIComponent(
-        `आज ${r.crop.hi} का भाव — ₹${price}/क्विंटल (${r.market})\n` +
+        `${r.crop.hi} का मंडी भाव — ₹${price}/क्विंटल (${r.market})` + waDate +
+        `\nस्रोत: data.gov.in (Agmarknet)\n` +
         `https://krashimitra.in${bhavUrl}`);
 
       return `
@@ -3669,27 +3802,110 @@
   async function fetchMandi(district) {
     if (district) MANDI_DISTRICT = district;
     mandiLastFetch = Date.now();
+    const seq = ++mandiSeq;
+    const p = homePlace();
+    const distHi  = (MANDI_DISTRICT === p.district && p.districtHi) || MANDI_DISTRICT;
+    const stateHi = (MANDI_STATE === p.state && p.stateHi) || MANDI_STATE_HI[MANDI_STATE] || MANDI_STATE;
     try {
-      const local = await mandiFetch({ district: MANDI_DISTRICT });
-      if (local.length && local[0].state) MANDI_STATE = local[0].state;
+      // State AND district: four district names exist in two states each
+      // (Pratapgarh, Bilaspur, Hamirpur, Balrampur).
+      const local = await mandiFetch({ state: MANDI_STATE, district: MANDI_DISTRICT });
 
       let rows = mandiPickRows(local);
-      let place = `📍 ${MANDI_DISTRICT} मंडी`;
+      let place = `📍 ${distHi} मंडी`;
       let showDistrict = false;
 
-      // Thin district (a small mandi may list only two or three crops) → widen to the state
+      // Thin district (a small mandi may list only two or three crops) → widen
+      // to the state, and the header says so: the area is never left implied.
       if (rows.length < 3) {
         rows = mandiPickRows(await mandiFetch({ state: MANDI_STATE }));
-        place = `📍 ${MANDI_STATE_HI[MANDI_STATE] || MANDI_STATE} की मंडियाँ`;
+        place = `📍 ${stateHi} की मंडियाँ (${distHi} में कम भाव आए)`;
         showDistrict = true;
       }
 
+      if (seq !== mandiSeq) return;
       if (!rows.length) { mandiFail('अभी भाव उपलब्ध नहीं हैं।'); return; }
       mandiRender(rows, place, showDistrict);
     } catch {
-      mandiFail('भाव लोड नहीं हो सके। इंटरनेट जाँचें।');
+      if (seq === mandiSeq) mandiFail('भाव लोड नहीं हो सके। इंटरनेट जाँचें।');
     }
   }
+
+  /* ── "जिला बदलें" — the picker behind homePlace() ──
+     Its lists come from /bhav/api/places, the same {state: [district]} index
+     the Krashi Bazar composer uses, fetched only when he opens the picker. */
+  let homePlaces = null;
+
+  function homePlaceLabel() {
+    const p = homePlace();
+    document.getElementById('home-place-name').textContent =
+      `${p.districtHi || p.district}, ${p.stateHi || p.state}`;
+    document.getElementById('home-place-tag').hidden = !!HOME_PLACE_SAVED;
+  }
+
+  function homePlaceSaveReady() {
+    document.getElementById('hp-save').disabled = !document.getElementById('hp-district').value;
+  }
+
+  function homePlaceFillDistricts() {
+    const sSel = document.getElementById('hp-state');
+    const dSel = document.getElementById('hp-district');
+    const st   = (homePlaces || []).find(s => s.n === sSel.value);
+    const cur  = homePlace();
+    dSel.innerHTML = '<option value="">— ज़िला चुनें —</option>' + (st ? st.d.map(([en, hi]) =>
+      `<option value="${escapeHtml(en)}"${st.n === cur.state && en === cur.district ? ' selected' : ''}>` +
+      `${escapeHtml(hi || en)}</option>`).join('') : '');
+    dSel.disabled = !st;
+    homePlaceSaveReady();
+  }
+
+  async function homePlaceToggle() {
+    const form = document.getElementById('home-place-form');
+    const open = form.hidden;
+    form.hidden = !open;
+    document.getElementById('home-place-btn').setAttribute('aria-expanded', String(open));
+    if (!open || homePlaces) return;
+    const msg = document.getElementById('hp-msg');
+    msg.textContent = 'जिलों की सूची लोड हो रही है…';
+    try {
+      const res  = await fetch(`${window.KRASHIMITRA_API_BASE}/bhav/api/places`);
+      const json = await res.json();
+      if (!json.ok || !Array.isArray(json.places) || !json.places.length) throw new Error('no places');
+      homePlaces = json.places;
+      const cur  = homePlace();
+      const sSel = document.getElementById('hp-state');
+      sSel.innerHTML = '<option value="">— राज्य चुनें —</option>' + homePlaces.map(s =>
+        `<option value="${escapeHtml(s.n)}"${s.n === cur.state ? ' selected' : ''}>` +
+        `${escapeHtml(s.hi || s.n)}</option>`).join('');
+      sSel.disabled = false;
+      homePlaceFillDistricts();
+      msg.textContent = 'आपका चुना जिला सिर्फ़ इसी फ़ोन में सहेजा जाता है।';
+    } catch (e) {
+      msg.textContent = 'जिलों की सूची लोड नहीं हो पाई। थोड़ी देर बाद फिर कोशिश करें।';
+    }
+  }
+
+  function homePlaceSave() {
+    const st = (homePlaces || []).find(s => s.n === document.getElementById('hp-state').value);
+    const d  = st && st.d.find(([en]) => en === document.getElementById('hp-district').value);
+    if (!d) return;
+    HOME_PLACE_SAVED = { state: st.n, district: d[0], stateHi: st.hi || st.n, districtHi: d[1] || d[0] };
+    try { localStorage.setItem(HOME_PLACE_KEY, JSON.stringify(HOME_PLACE_SAVED)); } catch (e) {}
+    homePlaceLabel();
+    document.getElementById('home-place-form').hidden = true;
+    document.getElementById('home-place-btn').setAttribute('aria-expanded', 'false');
+    WEATHER_DISTRICT = weatherDistrictFor(HOME_PLACE_SAVED);
+    MANDI_STATE      = HOME_PLACE_SAVED.state;
+    MANDI_DISTRICT   = HOME_PLACE_SAVED.district;
+    fetchWeather();
+    fetchMandi();
+  }
+
+  document.getElementById('home-place-btn').addEventListener('click', homePlaceToggle);
+  document.getElementById('hp-state').addEventListener('change', homePlaceFillDistricts);
+  document.getElementById('hp-district').addEventListener('change', homePlaceSaveReady);
+  document.getElementById('hp-save').addEventListener('click', homePlaceSave);
+  homePlaceLabel();
 
   // Prices refresh once a day at the source; re-pull when the farmer comes back to the tab
   document.addEventListener('visibilitychange', () => {
