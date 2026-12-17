@@ -4356,7 +4356,11 @@ def _history_card(*, crop_hi: str, place_hi: str, daily: dict | None, months: li
         cmp_items.append((f"पिछले साल {_HI_MONTHS[int(ym[5:]) - 1]}", v))
     strip = ""
     if cmp_items and today_avg:
-        strip = ('<div class="hcmp"><div class="hcmp-w"><span class="k">आज · औसत</span>'
+        # "आज" only while the board's report is current (same 1-day grace as
+        # _is_current); otherwise name its date — a 21 Oct figure is not "आज".
+        cur = end is None or (date.today() - end).days <= _AGE_QUIET_DAYS
+        now_k = "आज · औसत" if cur else f"{_hi_day(end)} · औसत"
+        strip = (f'<div class="hcmp"><div class="hcmp-w"><span class="k">{now_k}</span>'
                  f'<span class="v">{money(today_avg)}</span></div>'
                  + "".join(f'<div><span class="k">{escape(k)}</span><span class="v">{money(v)}</span>'
                            f'{move(today_avg, v)}</div>' for k, v in cmp_items)
@@ -9249,7 +9253,8 @@ def _map_card(state: str, district: str, prices: list, n_mandis: int) -> str:
 def _price_board(*, h1: str, sub: str, commodity: str, hi: str, d_hi: str, cs: str,
                  as_of_hi: str, st: dict, avg_pct, signal_html: str, map_card: str,
                  bell_html: str, share_glyph: str, np_cta: str, wa_daily: str,
-                 move_from: str = "कल से", n_older: int = 0) -> str:
+                 move_from: str = "कल से", n_older: int = 0,
+                 current: bool = True) -> str:
     """The tier-4 price board: heading, board (photo strip + rate rows + chalk
     note) and the action tray. Everything it prints is what the green panel
     printed before it — see the block comment above _BOARD_CSS."""
@@ -9284,7 +9289,16 @@ def _price_board(*, h1: str, sub: str, commodity: str, hi: str, d_hi: str, cs: s
                if n_older else "")
             + (" · दुकान का खुदरा दाम इससे अलग होता है" if kilo else ""))
 
-    return f"""<section class="kb" aria-label="{escape(hi)} का आज का भाव">
+    # A mandi that has gone quiet: "नया भाव रोज़ रात 11 बजे" would promise a
+    # price this mandi has not sent for days or weeks. Say that plainly instead.
+    if current:
+        note = _next_update(bell_below=True)
+    else:
+        note = (f'<p class="next-up">⏳ <b>{escape(d_hi)} मंडी से {escape(as_of_hi)} के बाद '
+                f'{escape(hi)} की कोई सरकारी रिपोर्ट नहीं आई।</b> यह उसी दिन का भाव है, आज का नहीं। '
+                'नई रिपोर्ट आते ही पता चले, इसके लिए नीचे 🔔 दबाएं या WhatsApp चुनें।</p>')
+    label = f"{escape(hi)} का {'आज का ' if current else ''}भाव"
+    return f"""<section class="kb" aria-label="{label}">
 <div class="kb-head"><h1>{escape(h1)}</h1><p>{sub}</p></div>
 <div class="kb-frame" style="margin-top:10px">
 <div class="kb-board">
@@ -9292,7 +9306,7 @@ def _price_board(*, h1: str, sub: str, commodity: str, hi: str, d_hi: str, cs: s
 <div class="kb-date">{escape(as_of_hi)}</div>
 <ul class="kb-rows">{rows}</ul>
 <div class="kb-foot">{foot}</div>
-<div class="kb-note">{signal_html}{_next_update(bell_below=True)}</div>
+<div class="kb-note">{signal_html}{note}</div>
 </div>
 <div class="kb-tray">
 <div class="kb-r1"><button class="answer-share" type="button" onclick="shareBhav()">{share_glyph} WhatsApp पर भेजें</button>
@@ -9664,8 +9678,15 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
     # the farmer he is in the wrong place. `hi` rather than `t_hi` — this is the
     # visible name, which keeps the Hindi word even where the title had to fall
     # back to English to fit.
+    #
+    # "आज का" only while the price is current (_is_current), as on tiers 2-3. A
+    # user reported /bhav/sugar/uttar-pradesh/muzaffarnagar on 17 Dec 2026: the
+    # H1 read "आज का चीनी भाव" over a 21 Oct report, because that mandi had not
+    # reported sugar for 57 days. The date was honest; the headline was not.
     page_h1 = state_lang.h1("crop_district", lang, {**_lv, "crop": hi_loc},
-                            f"आज का {hi} भाव — {d_hi} मंडी")
+                            f"{'आज का ' if _cur else ''}{hi} भाव — {d_hi} मंडी")
+    if not _cur:
+        page_h1 = page_h1.replace(" आजचे", "")      # Marathi "today's"
 
     map_html = _mandi_satellite_map_html(state=state, district=district,
                                          prices=prices, commodity=commodity,
@@ -9679,6 +9700,7 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
         sub=f"📅 {as_of_hi} · {escape(hi_state)} · {_mandis_gen(st['n'])} की सरकारी रिपोर्ट",
         commodity=commodity, hi=hi, d_hi=d_hi, cs=cs, as_of_hi=as_of_hi, st=st,
         avg_pct=avg_pct, signal_html=signal_html, move_from=move_from, n_older=n_older,
+        current=_cur,
         map_card=_map_card(state, district, prices, n_all) if map_html else "",
         bell_html=_alert_bell(commodity, state, district),
         share_glyph=_WA_GLYPH,
