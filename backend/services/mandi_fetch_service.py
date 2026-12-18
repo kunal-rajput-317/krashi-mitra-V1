@@ -63,14 +63,61 @@ if RELAY_URL and not RELAY_SECRET:
     RELAY_URL = ""
 
 
+# Direct first, relay second. The relay lives on the owner's PC, so prices stop
+# whenever that PC sleeps or reboots. With a relay configured, each request
+# still tries data.gov.in directly first; only a refusal (no route, connection
+# refused, connect timeout, or HTTP 403 from their firewall) sends it through
+# the relay, and then direct is skipped for DIRECT_RETRY_AFTER seconds so a
+# blocked run pays the failed connect once, not on every page. The day
+# data.gov.in lets Render in again, the fetch stops needing the PC with no
+# setting changed. A 5xx is data.gov.in itself, the same on both paths, so it
+# never switches the route.
+DIRECT_CONNECT_TIMEOUT = 8              # s; a blocked host fails here
+DIRECT_RETRY_AFTER     = 3 * 3600       # s; re-try direct at most this often
+_direct_blocked_until  = 0.0            # time.time() until which direct is skipped
+_last_route            = ""             # "direct" / "relay": the last request's path
+
+
+def _relay_get(url: str, params: dict, timeout: int):
+    return requests.get(RELAY_URL + url[len(DATA_GOV_HOST):], params=params,
+                        headers={**HEADERS, RELAY_SECRET_HEADER: RELAY_SECRET},
+                        timeout=timeout)
+
+
 def _datagov_get(url: str, params: dict, timeout: int):
-    """requests.get for an api.data.gov.in URL, through the India relay when
-    one is configured."""
-    if RELAY_URL and url.startswith(DATA_GOV_HOST):
-        return requests.get(RELAY_URL + url[len(DATA_GOV_HOST):], params=params,
-                            headers={**HEADERS, RELAY_SECRET_HEADER: RELAY_SECRET},
-                            timeout=timeout)
-    return requests.get(url, params=params, headers=HEADERS, timeout=timeout)
+    """requests.get for an api.data.gov.in URL: directly when data.gov.in lets
+    this server in, otherwise through the India relay when one is configured."""
+    global _direct_blocked_until, _last_route
+    if not (RELAY_URL and url.startswith(DATA_GOV_HOST)):
+        _last_route = "direct"
+        return requests.get(url, params=params, headers=HEADERS, timeout=timeout)
+
+    if time.time() >= _direct_blocked_until:
+        try:
+            res = requests.get(url, params=params, headers=HEADERS,
+                               timeout=(DIRECT_CONNECT_TIMEOUT, timeout))
+        except requests.ConnectionError as e:   # includes ConnectTimeout
+            why = f"{type(e).__name__}"
+        else:
+            if res.status_code != 403:
+                if _last_route != "direct":
+                    logger.info("🌐 data.gov.in answered this server directly — "
+                                "the India relay is not needed.")
+                _last_route = "direct"
+                return res
+            why = "HTTP 403"
+        _direct_blocked_until = time.time() + DIRECT_RETRY_AFTER
+        logger.warning(f"🌐 data.gov.in refused this server directly ({why}); "
+                       f"using the India relay, direct re-tried in "
+                       f"{DIRECT_RETRY_AFTER // 3600}h.")
+
+    _last_route = "relay"
+    return _relay_get(url, params, timeout)
+
+
+def last_route() -> str:
+    """How the last data.gov.in request went out: 'direct', 'relay' or ''."""
+    return _last_route
 
 
 # Variety-wise Daily Market Prices Data of Commodity (Agmarknet)
@@ -976,6 +1023,9 @@ def fetch_and_store(records: list | None = None, source: str | None = None) -> d
                        f"{archive_day:%d/%m/%Y}")
         if failed_states:
             detail += f" — {len(failed_states)} state(s) incomplete"
+        if not imported and RELAY_URL and _last_route:
+            detail += (" — via India relay" if _last_route == "relay"
+                       else " — direct (relay not needed)")
         record_sync("mandi", status, len(rows), detail, started_at)
         return {"fetched": len(rows), "snapshot": len(snapshot),
                 "replaced": len(stale_ids), "history_added": history_added,
