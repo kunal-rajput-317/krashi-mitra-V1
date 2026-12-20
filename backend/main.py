@@ -123,6 +123,12 @@ from fastapi.middleware.gzip import GZipMiddleware
 # backend/utils/conditional_get.py.
 from backend.utils.conditional_get import ConditionalGetMiddleware
 
+# Photo credits written into every page that shows a CC photograph, next to
+# the work they credit. Added before ConditionalGet, i.e. inside it, so the
+# ETag hashes the page as sent. See backend/utils/photo_credits.py.
+from backend.utils.photo_credits import PhotoCreditMiddleware
+
+app.add_middleware(PhotoCreditMiddleware)
 app.add_middleware(ConditionalGetMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=500, compresslevel=6)
 

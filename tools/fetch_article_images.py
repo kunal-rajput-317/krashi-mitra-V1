@@ -121,6 +121,13 @@ def commons_info(filename: str) -> dict | None:
     return None
 
 
+# Photographers whose work this site does not use, whatever the licence says.
+# Lower case, matched as a substring of the Commons "Artist" field.
+#   thamizhpparithi maari — every photograph by this author was taken off the
+#     site on 21 Dec 2026; this keeps a --force run from fetching them back.
+BLOCKED_AUTHORS = ("thamizhpparithi maari",)
+
+
 def licence_problem(info: dict) -> str | None:
     """Why this file cannot be used, or None if it is fine.
 
@@ -130,6 +137,10 @@ def licence_problem(info: dict) -> str | None:
     is not a thing a Hindi crop guide should be doing. Commons is full of
     CC BY / CC BY-SA / CC0 / public-domain alternatives.
     """
+    author = (info.get("author") or "").lower()
+    for blocked in BLOCKED_AUTHORS:
+        if blocked in author:
+            return f"author {info.get('author')!r} is on BLOCKED_AUTHORS"
     haystack = f"{info['licence']} {info.get('terms', '')}".lower()
     if "-nc" in haystack or "noncommercial" in haystack or "non-commercial" in haystack:
         return f"NonCommercial ({info['licence']}) — this site runs ads"

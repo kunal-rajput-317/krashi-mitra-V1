@@ -68,7 +68,9 @@ IMAGES = {
     "kapas-ki-kheti-guide": "Woman picking cotton in Raichur, Karnataka.jpg",
     "parali-prabandhan": "Burning of rice residues after harvest (9190).jpg",
     "dhan-seedhi-buvai-dsr": "A Farmer Cultivating In Punjab.jpg",
-    "prakritik-kheti-jeevamrit": '"a Compost pit".jpg',
+    # Was '"a Compost pit".jpg' (Thamizhpparithi Maari) until 21 Dec 2026, see
+    # BLOCKED_AUTHORS in fetch_article_images.py. Replacement is CC0.
+    "prakritik-kheti-jeevamrit": "Compost pile.JPG",
     "kisan-pehchan-patra-agristack": "Aerial view of agricultural fields in Punjab, India.jpg",
     "kharpatwarnashi-guide": "Cyperus rotundus by kadavoor.JPG",
 
@@ -83,7 +85,8 @@ IMAGES = {
     "kanda-chal-anudan-yojana": "Baramati, Maharashtra, India. 17 onions.jpg",
     "nagpuri-santra-falgal": "Nagpur orange article.JPG",
     "rabi-jowar-shalu-lagvad": "Sorghum crop Chinawal 04.jpg",
-    "haldi-lagvad-sangli": "Turmeric field.jpg",
+    # Was "Turmeric field.jpg" (Thamizhpparithi Maari) until 21 Dec 2026. CC0.
+    "haldi-lagvad-sangli": "Longshot view of Close-up of Waigaon Turmeric field at Khairagaon.jpg",
     "dalimb-telya-rog": "Pomegranate in India 01.jpg",
     "drakhsh-downy-mildew": "Grapes. Nasik.jpg",
 
@@ -152,7 +155,8 @@ IMAGES = {
     "chana-fali-chhedak-illi": "Chickpea field Visit in Harda.jpg",
     "sharbati-gehun-mp": "Wheat field, Raisen district, Madhya Pradesh, India.jpg",
     "dhaniya-ki-kheti-mp": "Coriander Seeds.jpg",
-    "lahsun-thrips-baingani-dhabba": "Garlic in Salem.jpg",
+    # Was "Garlic in Salem.jpg" (Thamizhpparithi Maari) until 21 Dec 2026. CC0.
+    "lahsun-thrips-baingani-dhabba": "Garlic in a pile.jpg",
     "kodo-kutki-ki-kheti-mp": "Paspalum scrobiculatum (4987845638).jpg",
     "alsi-ki-kheti-mp": "Linum usitatissimum-1-xavier cottage-yercaud-salem-India.jpg",
     "mp-mukhyamantri-kisan-kalyan-yojana":
@@ -452,10 +456,10 @@ IMAGES = {
     # The breed hero is a side view of a Gir bull showing the domed forehead,
     # pendant leaf-like ears and hump (Pavanaja, CC BY-SA 3.0); the caption
     # names the breed and no place, because the file page states none. The
-    # papaya hero is a dense bunch of unripe fruit on the trunk (Thamizhpparithi
-    # Maari, CC BY-SA 3.0).
+    # papaya hero is unripe fruit on the stem (CC0). It was a Thamizhpparithi
+    # Maari photograph until 21 Dec 2026, see BLOCKED_AUTHORS.
     "desi-gaay-ki-nasl": "Gir 02.JPG",
-    "papita-ki-kheti": "A unripened Papaya bunch.jpg",
+    "papita-ki-kheti": "Fruit of papaya.jpg",
 
     # ── दिसंबर 2026 — बेर, किन्नू ────────────────────────────────────────────
     # Ber: green fruit on a tree at the BSI garden, Jodhpur (CC BY-SA 4.0).
