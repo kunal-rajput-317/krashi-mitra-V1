@@ -101,8 +101,13 @@ def test_helper_takes_no_depends_default():
     "/bazar/users/{uid}/followers",
     "/bazar/users/{uid}/following",
 ])
-def test_optional_auth_endpoints_serve_a_logged_in_viewer(client, viewer, path):
+def test_optional_auth_endpoints_serve_a_logged_in_viewer(client, viewer, path, db_session):
+    from backend.database.db import BazarPost
+
     user, headers = viewer
+    # A guest may only open the profile of someone who has posted something.
+    db_session.add(BazarPost(users_id=user.id, post_type="sell", crop="गेहूं", text="गेहूं"))
+    db_session.commit()
     url = path.format(uid=user.id)
 
     assert client.get(url).status_code == 200, f"{url} broken for guests"

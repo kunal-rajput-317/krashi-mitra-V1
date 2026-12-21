@@ -46,6 +46,7 @@ from backend.routes import cart  # ensure CartItem model registered before creat
 from backend.utils.security import (
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
+    api_docs_urls,
     assert_secrets_configured,
 )
 
@@ -92,6 +93,7 @@ app = FastAPI(
     title="KrashiMitra API",
     description="Hindi-first Agriculture Intelligence Platform for Indian Farmers",
     version="0.1.0",
+    **api_docs_urls(),
 )
 
 # ── Response compression ─────────────────────────────────────────────

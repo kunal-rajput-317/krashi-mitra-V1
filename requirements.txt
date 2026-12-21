@@ -1,51 +1,57 @@
+# Every package has an upper limit, because Render installs afresh on each
+# deploy: on 25 Sep 2026 an unlimited line pulled in a new major version and
+# crashed the site. Each limit sits just above the release current on
+# 22 Dec 2026, which the test suite was run against. To move one up: raise it,
+# run pytest, then push.
 # ── Web framework ────────────────────────────────────────────
-fastapi
-uvicorn[standard]
-python-multipart
+fastapi>=0.135,<0.169
+starlette>=0.52,<2
+uvicorn[standard]>=0.41,<0.59
+python-multipart>=0.0.27,<0.1
 
 # ── Database ─────────────────────────────────────────────────
 # <2.1: 2.1 changed the default Postgres driver and crashed the deploy; the
 # app is tested on 2.0.x. Lift the cap deliberately, not via a fresh build.
 sqlalchemy>=2.0,<2.1
-psycopg2-binary
-alembic
+psycopg2-binary>=2.9,<3
+alembic>=1.18,<2
 
 # ── Auth / email ─────────────────────────────────────────────
 # Mail goes out through stdlib smtplib (utils/auth_utils.py), not an SDK.
 bcrypt>=4,<6
-python-jose[cryptography]
-email-validator
+python-jose[cryptography]>=3.5,<4
+email-validator>=2.3,<3
 
 # ── Scheduling ───────────────────────────────────────────────
-apscheduler
+apscheduler>=3.11,<4
 pytz
 
 # ── HTTP clients ─────────────────────────────────────────────
 # httpx: async calls to Claude / Gemini / OpenWeather / Ollama.
 # requests: sync calls from scheduler jobs and one-off scripts.
-httpx
-requests
+httpx>=0.28,<0.30
+requests>=2.32,<3
 
 # ── AI pipeline ──────────────────────────────────────────────
 # Claude is the only provider with an SDK here; Gemini and Ollama are plain
 # HTTP over httpx, so no google-generativeai / ollama packages are needed.
-anthropic
-chromadb>=0.5.0
-sentence-transformers
-pdfplumber
+anthropic>=0.117,<3
+chromadb>=0.5.0,<2
+sentence-transformers>=5,<7
+pdfplumber>=0.11,<0.12
 
 # ── Push notifications ───────────────────────────────────────
 pywebpush==2.0.0
 
 # ── Utilities ────────────────────────────────────────────────
-pydantic
-python-dotenv
-numpy
-Pillow
+pydantic>=2.12,<3
+python-dotenv>=1.2,<2
+numpy>=2,<3
+Pillow>=12,<14
 # QR codes for the UPI collect flow. Pure Python, zero dependencies, renders
 # straight to inline SVG — no image files and nothing to compile on Render.
-segno
+segno>=1.6,<2
 
 # ── Tests ────────────────────────────────────────────────────
-pytest
-pytest-asyncio
+pytest>=8,<10
+pytest-asyncio>=1,<2

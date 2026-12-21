@@ -2160,7 +2160,7 @@ def krashi_news_hub(request: Request):
             "itemListElement": ld_items,
         },
     }
-    ld_json = json.dumps(schema_org, ensure_ascii=False)
+    ld_json = _script_json(schema_org)
 
     now_hi = datetime.now().strftime("%d %B %Y")
 
@@ -2309,7 +2309,7 @@ def krashi_news_hub(request: Request):
     <h3 style="margin-top:0;font-size:18px;color:#0f172a;">💬 किसान चर्चा व टिप्पणियां</h3>
     <div id="comment-list-container" style="max-height:300px;overflow-y:auto;margin-bottom:16px;border:1px solid #e2e8f0;border-radius:8px;padding:12px;"></div>
     <form onsubmit="submitFarmerComment(event)">
-      <input type="text" id="comment-author-input" placeholder="आपका नाम व जिला/गाँव (उदा. रामपाल, मेरठ)" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:6px;margin-bottom:8px;font-family:inherit;">
+      <p style="margin:0 0 8px;font-size:13px;color:#64748b;">आपकी टिप्पणी आपके खाते के नाम से सबको दिखेगी।</p>
       <textarea id="comment-text-input" placeholder="अपनी राय या अनुभव लिखें…" rows="3" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:6px;margin-bottom:10px;font-family:inherit;" required></textarea>
       <button type="submit" style="background:#15803d;color:#fff;border:none;padding:10px 20px;border-radius:6px;font-weight:700;cursor:pointer;">टिप्पणी पोस्ट करें</button>
     </form>
@@ -2318,7 +2318,12 @@ def krashi_news_hub(request: Request):
 
 <!-- Embedded Master Dataset for Instant Client Search & Modals -->
 <script>
-window.KRASHI_ALL_NEWS = {json.dumps(_client_stories(all_stories), ensure_ascii=False)};
+window.KRASHI_ALL_NEWS = {_script_json(_client_stories(all_stories))};
+// Every string that reaches innerHTML goes through this. A comment is typed by
+// a stranger: unescaped, it ran as code in the next reader's browser.
+function escHtml(s) {{
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+}}
 let currentStoryId = null;
 let activeCommentNewsId = null;
 
@@ -2377,7 +2382,7 @@ function openStoryReader(id) {{
   
   const bulletsBox = document.getElementById('reader-bullets');
   const bullets = story.bullets || [story.excerpt];
-  bulletsBox.innerHTML = bullets.map((b, i) => `<div>${{i+1}}. ${{b}}</div>`).join('');
+  bulletsBox.innerHTML = bullets.map((b, i) => `<div>${{i+1}}. ${{escHtml(b)}}</div>`).join('');
   
   document.getElementById('reader-full-text').textContent = story.full_story || story.excerpt || '';
   document.getElementById('km-reader-modal').classList.add('open');
@@ -2413,7 +2418,7 @@ function openCommentDrawer(id) {{
       if (d && d.comments && d.comments.length) {{
         list.innerHTML = d.comments.map(c => `
           <div style="border-bottom:1px solid #f1f5f9;padding:6px 0;font-size:13px;">
-            <b>🌾 ${{c.author_name}}</b>: ${{c.comment_text}}
+            <b>🌾 ${{escHtml(c.author_name)}}</b>: ${{escHtml(c.comment_text)}}
           </div>
         `).join('');
       }} else {{
@@ -2432,9 +2437,7 @@ function submitFarmerComment(e) {{
   const id = activeCommentNewsId || currentStoryId;
   if (!id) return;
   
-  const nameInp = document.getElementById('comment-author-input');
   const textInp = document.getElementById('comment-text-input');
-  const author = nameInp.value.trim() || 'किसान भाई';
   const text = textInp.value.trim();
   if (!text) return;
   
@@ -2442,7 +2445,7 @@ function submitFarmerComment(e) {{
   fetch(getApiBase() + '/api/news/' + encodeURIComponent(id) + '/comment', {{
     method: 'POST',
     headers: {{ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }},
-    body: JSON.stringify({{ author_name: author, comment_text: text }})
+    body: JSON.stringify({{ comment_text: text }})
   }}).then(r => {{
     if (r.status === 401 || r.status === 403) {{
       ensureLoggedIn({{ title: "लॉगिन करें", text: "कृपया दोबारा लॉगिन करें।" }});
@@ -2450,6 +2453,9 @@ function submitFarmerComment(e) {{
     }}
     return r.json();
   }}).then(res => {{
+    if (res && !res.success) {{
+      alert(typeof res.detail === 'string' ? res.detail : 'टिप्पणी नहीं भेजी जा सकी।');
+    }}
     if (res && res.success) {{
       textInp.value = '';
       alert('✓ आपकी टिप्पणी प्रकाशित कर दी गई!');

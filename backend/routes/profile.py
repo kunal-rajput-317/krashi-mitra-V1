@@ -640,7 +640,8 @@ def export_my_data(
 ):
     from fastapi.responses import JSONResponse
     from backend.database.db import (BazarComment, BazarReport, ChatHistory,
-                                     CropAppeal, MandiAlert, Order,
+                                     CropAppeal, MandiAlert, NewsComment,
+                                     NewsLike, Order,
                                      PushSubscription, SellerVerification,
                                      UserCrop)
 
@@ -667,6 +668,9 @@ def export_my_data(
         "bazar_posts": rows(BazarPost, "users_id"),
         "bazar_comments": rows(BazarComment, "users_id"),
         "bazar_reports_filed": rows(BazarReport, "users_id"),
+        "news_comments": rows(NewsComment, "users_id"),
+        "news_likes": [_export_row(r) for r in db.query(NewsLike).filter(
+            NewsLike.user_identifier == f"user-{uid}").limit(_EXPORT_CAP).all()],
         "following": db.query(BazarFollow).filter(BazarFollow.follower_id == uid).count(),
         "followers": db.query(BazarFollow).filter(BazarFollow.following_id == uid).count(),
         "orders": rows(Order, "user_id"),

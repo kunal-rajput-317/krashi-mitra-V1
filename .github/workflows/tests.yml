@@ -29,15 +29,13 @@ jobs:
           cache: pip
 
       - name: Install test dependencies
-        # Not `-r requirements.txt`: that pulls torch and chromadb, which turn
-        # a 30-second job into a multi-minute one for no added coverage.
+        # requirements.txt minus the torch/chromadb pair, which turns a
+        # 30-second job into a multi-minute one for no added coverage. Same
+        # version limits as Render, so a pass here means something there.
         run: |
           python -m pip install --upgrade pip
-          pip install \
-            fastapi 'uvicorn[standard]' 'sqlalchemy>=2.0,<2.1' alembic httpx \
-            'bcrypt>=4,<6' 'python-jose[cryptography]' python-multipart \
-            email-validator apscheduler pytz pydantic python-dotenv \
-            requests numpy Pillow segno pytest pytest-asyncio
+          grep -vE '^(chromadb|sentence-transformers)' requirements.txt > ci-requirements.txt
+          pip install -r ci-requirements.txt
 
       - name: Run tests
         env:

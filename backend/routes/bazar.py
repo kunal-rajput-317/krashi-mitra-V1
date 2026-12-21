@@ -53,7 +53,7 @@ from backend.database.db import (
 from backend.routes.share import _FALLBACK_IMAGE, _HI_CROP_EN, _crop_image
 from backend.services import media_db, media_store
 from backend.utils.auth_utils import get_current_user, resolve_token_user
-from backend.utils.security import IS_PROD, assert_media_matches
+from backend.utils.security import IS_PROD, assert_media_matches, rate_limit
 import logging
 
 log = logging.getLogger(__name__)
@@ -1519,13 +1519,44 @@ def toggle_comment_like(
 
 # ── Public profile card ──────────────────────────────────────
 
-@router.get("/users/{user_id}")
+# Reading cards one after another is how someone copies the member list.
+_LIMIT_PROFILE = rate_limit("bazar_profile", 60, 60)
+
+
+def _is_public(db: Session, user_id: int) -> bool:
+    """Has this member put himself in public view?
+
+    The privacy policy says posts, comments and follows are public; it never
+    says that having an account is. Being FOLLOWED does not count: that is
+    somebody else's action, and would let a stranger open any profile.
+    """
+    return any(
+        db.query(model.id).filter(*where).first() is not None
+        for model, where in (
+            (BazarPost,    (BazarPost.users_id == user_id, BazarPost.status != "closed")),
+            (BazarComment, (BazarComment.users_id == user_id,)),
+            (BazarFollow,  (BazarFollow.follower_id == user_id,)),
+        )
+    )
+
+
+def _require_visible(db: Session, user_id: int, me: Optional[dict]) -> None:
+    """404 unless the profile is public or his own. The same answer as an id
+    that does not exist, so ids cannot be walked to learn who has an account."""
+    if me and me["user_id"] == user_id:
+        return
+    if not _is_public(db, user_id):
+        raise HTTPException(404, "User नहीं मिला।")
+
+
+@router.get("/users/{user_id}", dependencies=[Depends(_LIMIT_PROFILE)])
 def get_public_profile(
     user_id: int,
     request: Request = None,
     db:      Session = Depends(get_db),
 ):
     me      = get_optional_user(request, db) if request else None
+    _require_visible(db, user_id, me)
     user    = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(404, "User नहीं मिला।")
@@ -1568,10 +1599,11 @@ def get_public_profile(
             "verified":         bool(user.seller_verified),
             "location":         author["location"],
             "state":            profile.state if profile else None,
-            "crops_grown":      profile.crops_grown if profile else None,
-            "primary_crop":     profile.primary_crop if profile else user.primary_crop,
-            "farming_experience": profile.farming_experience if profile else None,
-            "farming_type":     profile.farming_type if profile else None,
+            # His farm details are for other members, not for the open web.
+            "crops_grown":      profile.crops_grown if profile and me else None,
+            "primary_crop":     (profile.primary_crop if profile else user.primary_crop) if me else None,
+            "farming_experience": profile.farming_experience if profile and me else None,
+            "farming_type":     profile.farming_type if profile and me else None,
             "member_since":     member_since,
             "posts_count":      posts_count,
             "followers_count":  followers_count,
@@ -1618,7 +1650,7 @@ def _follow_user_cards(ids, viewer_id, db) -> list:
     return cards
 
 
-@router.get("/users/{user_id}/followers")
+@router.get("/users/{user_id}/followers", dependencies=[Depends(_LIMIT_PROFILE)])
 def list_followers(
     user_id: int,
     request: Request = None,
@@ -1626,6 +1658,7 @@ def list_followers(
 ):
     """Users who follow user_id (most recent first)."""
     me   = get_optional_user(request, db) if request else None
+    _require_visible(db, user_id, me)
     rows = (db.query(BazarFollow.follower_id)
               .filter(BazarFollow.following_id == user_id)
               .order_by(desc(BazarFollow.created_at)).all())
@@ -1634,7 +1667,7 @@ def list_followers(
     return {"success": True, "message": "", "data": {"users": cards, "count": len(cards)}}
 
 
-@router.get("/users/{user_id}/following")
+@router.get("/users/{user_id}/following", dependencies=[Depends(_LIMIT_PROFILE)])
 def list_following(
     user_id: int,
     request: Request = None,
@@ -1642,6 +1675,7 @@ def list_following(
 ):
     """Users that user_id follows (most recent first)."""
     me   = get_optional_user(request, db) if request else None
+    _require_visible(db, user_id, me)
     rows = (db.query(BazarFollow.following_id)
               .filter(BazarFollow.follower_id == user_id)
               .order_by(desc(BazarFollow.created_at)).all())
@@ -1674,6 +1708,8 @@ def toggle_follow(
         db.delete(existing)
         following = False
     else:
+        # Following a hidden account would put its name in a public list.
+        _require_visible(db, user_id, None)
         db.add(BazarFollow(follower_id=me, following_id=user_id))
         following = True
     db.commit()

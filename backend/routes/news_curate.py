@@ -14,7 +14,9 @@ from sqlalchemy.orm import Session
 
 from backend.database.db import NewsComment, NewsLike, get_db
 from backend.routes.admin import require_admin
+from backend.routes.alerts import display_name
 from backend.utils.auth_utils import resolve_token_user
+from backend.utils.security import check_rate_limit
 from backend.services.news_auto_service import (
     add_direct_post,
     curate_from_url,
@@ -113,8 +115,9 @@ class LikeRequest(BaseModel):
 
 
 class CommentRequest(BaseModel):
-    author_name: Optional[str] = "किसान भाई"
-    location: Optional[str] = None
+    # No author_name: the server signs a comment with the account's own name.
+    # A page cached from before this still sends one, and it is ignored.
+    location: Optional[str] = Field(None, max_length=100)
     comment_text: str = Field(..., min_length=1, max_length=1000)
 
 
@@ -389,6 +392,11 @@ async def add_news_like(
     return {"success": True, "total_likes": total_likes, "is_liked": is_liked}
 
 
+# Per account, not per IP: a comment needs a login, and one village shares an IP.
+COMMENTS_PER_WINDOW = 5
+COMMENT_WINDOW_SECONDS = 10 * 60
+
+
 @router.post("/{news_id}/comment")
 async def post_news_comment(
     news_id: str,
@@ -397,15 +405,27 @@ async def post_news_comment(
     db: Session = Depends(get_db),
 ):
     """Submits an authenticated farmer comment and makes it visible to all visitors."""
-    author_name = (payload.author_name or "").strip()
-    if not author_name or author_name in ["किसान भाई", "किसान साथी"]:
-        author_name = current_user.get("name") or (current_user.get("email", "").split("@")[0] if current_user.get("email") else "किसान भाई")
+    text = payload.comment_text.strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="कृपया अपनी टिप्पणी लिखें।")
+
+    uid = current_user["user_id"]
+    retry = check_rate_limit(f"news_comment:{uid}", COMMENTS_PER_WINDOW, COMMENT_WINDOW_SECONDS)
+    if retry is not None:
+        raise HTTPException(
+            status_code=429,
+            detail="आपने अभी कई टिप्पणियाँ की हैं। थोड़ी देर बाद दोबारा लिखें।",
+            headers={"Retry-After": str(retry)},
+        )
 
     comment = NewsComment(
         news_id=news_id,
-        author_name=author_name,
-        location=payload.location.strip() if payload.location else None,
-        comment_text=payload.comment_text.strip(),
+        users_id=uid,
+        # Never a name from the request (anyone could sign as KrashiMitra), and
+        # never the email's first half: that publishes most of the address.
+        author_name=(display_name(db, uid) or "किसान भाई")[:80],
+        location=(payload.location or "").strip() or None,
+        comment_text=text,
         is_approved=True,
     )
     db.add(comment)

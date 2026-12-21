@@ -26,7 +26,7 @@ import os
 import secrets
 import httpx
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, EmailStr
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -49,7 +49,7 @@ from backend.utils.auth_utils import (
     get_current_user,
 )
 from backend.routes.alerts import display_name
-from backend.utils.security import check_daily_limit, rate_limit
+from backend.utils.security import check_daily_limit, client_ip, rate_limit
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +129,11 @@ def _fail(label: str, exc: Exception) -> HTTPException:
     return HTTPException(status_code=500, detail=_GENERIC_500)
 
 
+# Wrong passwords are counted per email AND per network. Counted per email alone,
+# five junk tries by a stranger locked the owner out of their own account. The
+# second, higher limit covers one email attacked from many networks at once.
 MAX_LOGIN_ATTEMPTS = 5
+MAX_LOGIN_ATTEMPTS_ALL_IPS = 50
 LOGIN_WINDOW_MINUTES = 15
 _login_attempts = {}
 
@@ -178,11 +182,12 @@ def _clear_otp_attempts(email: str) -> None:
     _otp_attempts.pop(_login_key(email), None)
 
 
-def _burn_otp(db: Session, user: User, email: str) -> dict:
+def _burn_otp(db: Session, user: Optional[User], email: str) -> dict:
     """Too many wrong guesses — invalidate the code so the window closes."""
-    user.otp        = None
-    user.otp_expiry = None
-    db.commit()
+    if user:
+        user.otp        = None
+        user.otp_expiry = None
+        db.commit()
     _clear_otp_attempts(email)
     return {
         "success": False,
@@ -264,8 +269,13 @@ def _find_user_by_email(db: Session, email: str) -> Optional[User]:
     )
 
 
-def _attempt_state(email: str) -> dict:
+def _login_buckets(email: str, ip: str) -> list:
+    """[(store key, limit)] that one login try counts against."""
     key = _login_key(email)
+    return [((key, ip), MAX_LOGIN_ATTEMPTS), ((key, "*"), MAX_LOGIN_ATTEMPTS_ALL_IPS)]
+
+
+def _attempt_state(key: tuple) -> dict:
     now = datetime.utcnow()
     _bound(_login_attempts)
     state = _login_attempts.get(key)
@@ -275,11 +285,16 @@ def _attempt_state(email: str) -> dict:
     return state
 
 
-def _blocked_login_response(email: str) -> Optional[dict]:
-    state = _attempt_state(email)
-    if state["count"] < MAX_LOGIN_ATTEMPTS:
+def _seconds_left(state: dict) -> int:
+    return max(1, int((state["reset_at"] - datetime.utcnow()).total_seconds()))
+
+
+def _blocked_login_response(email: str, ip: str) -> Optional[dict]:
+    full = [state for key, limit in _login_buckets(email, ip)
+            if (state := _attempt_state(key))["count"] >= limit]
+    if not full:
         return None
-    retry_after = max(1, int((state["reset_at"] - datetime.utcnow()).total_seconds()))
+    retry_after = max(_seconds_left(state) for state in full)
     return {
         "success": False,
         "message": f"Too many wrong attempts. Please try again after {retry_after // 60 + 1} minutes or reset password.",
@@ -291,20 +306,58 @@ def _blocked_login_response(email: str) -> Optional[dict]:
     }
 
 
-def _record_failed_login(email: str) -> dict:
-    state = _attempt_state(email)
-    state["count"] += 1
-    remaining = max(0, MAX_LOGIN_ATTEMPTS - state["count"])
+def _record_failed_login(email: str, ip: str) -> dict:
+    states = []
+    for key, limit in _login_buckets(email, ip):
+        state = _attempt_state(key)
+        state["count"] += 1
+        states.append((max(0, limit - state["count"]), state))
+    remaining, state = min(states, key=lambda s: s[0])
     return {
         "attempts_remaining": remaining,
         "forgot_available": True,
         "locked": remaining == 0,
-        "retry_after_seconds": max(1, int((state["reset_at"] - datetime.utcnow()).total_seconds())),
+        "retry_after_seconds": _seconds_left(state),
     }
 
 
 def _clear_failed_login(email: str):
-    _login_attempts.pop(_login_key(email), None)
+    """The owner just proved who they are, so every counter on the email goes."""
+    email = _login_key(email)
+    for key in [k for k in list(_login_attempts) if k[0] == email]:
+        _login_attempts.pop(key, None)
+
+
+# ── One answer for "no such account" and "wrong details" ─────
+# Any difference between the two, in words or in time taken, lets a stranger
+# test which emails have an account here.
+_LOGIN_WRONG = ("Email या password गलत है। 'Password भूल गए?' से नया password बनाएं, "
+                "या Google से login करें।")
+_OTP_WRONG = "OTP गलत है या expire हो गया है। दोबारा check करें या नया OTP मंगाएँ।"
+_OTP_SENT  = "अगर यह email registered है तो OTP भेज दिया गया है।"
+
+# Checked when there is no real hash, so a missing account costs the same
+# bcrypt time as a wrong password.
+_DUMMY_HASH = hash_password(secrets.token_urlsafe(24))
+
+
+def _password_ok(user: Optional[User], password: str) -> bool:
+    stored = (user.hashed_password or "") if user else ""
+    real = stored.startswith("$2")
+    return verify_password(password, stored if real else _DUMMY_HASH) and real
+
+
+def _reject_reset_otp(db: Session, user: Optional[User], email: str) -> dict:
+    """A reset try that did not match. Counted for unknown emails too, so the
+    "too many tries" answer does not give a real account away."""
+    if not _otp_attempts_exceeded(email):
+        return {"success": False, "message": _OTP_WRONG, "data": {}}
+    return _burn_otp(db, user, email)
+
+
+def _send_reset_otp(email: str, otp: str) -> None:
+    if not send_otp_email(email, otp, purpose="reset"):
+        logger.error("[auth] password-reset OTP email could not be sent")
 
 
 # ── Request Models ───────────────────────────────────────────
@@ -441,28 +494,22 @@ def signup(body: SignupRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", dependencies=[Depends(_LIMIT_LOGIN)])
-def login(body: LoginRequest, db: Session = Depends(get_db)):
+def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
     try:
-        blocked = _blocked_login_response(body.email)
+        ip = client_ip(request)
+        blocked = _blocked_login_response(body.email, ip)
         if blocked:
             return blocked
 
+        # Unknown email, wrong password and Google-only account all get the same
+        # answer; it names both ways back in, so nobody real is left stuck.
         user = _find_user_by_email(db, body.email)
-        if not user:
-            data = _record_failed_login(body.email)
-            return {"success": False, "message": "Email या password गलत है। Forgot password use कर सकते हैं।", "data": data}
+        if not _password_ok(user, body.password):
+            data = _record_failed_login(body.email, ip)
+            return {"success": False, "message": _LOGIN_WRONG, "data": data}
+        # Only someone who knows the password learns that it is unverified.
         if not user.is_verified:
             return {"success": False, "message": "कृपया पहले अपना email verify करें।", "data": {}}
-        # Account has no usable password — NULL hash (legacy/re-imported row) or a
-        # Google-only account (GOOGLE_OAUTH sentinel). "wrong password" would be
-        # misleading; point the farmer at the flow that actually works.
-        if not user.hashed_password or user.hashed_password == "GOOGLE_OAUTH":
-            return {"success": False,
-                    "message": "इस account का password set नहीं है। 'Password भूल गए?' से नया password बनाएं, या Google से login करें।",
-                    "data": {"needs_password_reset": True}}
-        if not verify_password(body.password, user.hashed_password):
-            data = _record_failed_login(body.email)
-            return {"success": False, "message": "Email या password गलत है। Forgot password use कर सकते हैं।", "data": data}
 
         _clear_failed_login(body.email)
         token = create_access_token(user_id=user.id, email=user.email,
@@ -548,24 +595,20 @@ def resend_otp(body: ResendOtpRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/forgot-password", dependencies=[Depends(_LIMIT_SEND)])
-def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)):
+def forgot_password(body: ForgotPasswordRequest, background: BackgroundTasks,
+                    db: Session = Depends(get_db)):
     try:
         user = _find_user_by_email(db, body.email)
-        if not user:
-            return {"success": True, "message": "अगर यह email registered है तो OTP भेज दिया गया है।", "data": {}}
-        if not user.is_verified:
-            return {"success": False, "message": "कृपया पहले अपना email verify करें।", "data": {}}
-
-        otp             = generate_otp()
-        user.otp        = otp
-        user.otp_expiry = otp_expiry_time()
-        db.commit()
-        _clear_otp_attempts(body.email)   # fresh code → fresh 5 tries
-
-        email_sent = send_otp_email(body.email, otp, purpose="reset")
-        if not email_sent:
-            return {"success": False, "message": "OTP email नहीं पहुंची। थोड़ी देर बाद दोबारा try करें।", "data": {}}
-        return {"success": True, "message": "अगर यह email registered है तो OTP भेज दिया गया है।", "data": {}}
+        if user and user.is_verified:
+            otp             = generate_otp()
+            user.otp        = otp
+            user.otp_expiry = otp_expiry_time()
+            db.commit()
+            _clear_otp_attempts(body.email)   # fresh code → fresh 5 tries
+            # After the reply: waiting for the mail server would make a real
+            # account answer a second slower than an unknown one.
+            background.add_task(_send_reset_otp, body.email, otp)
+        return {"success": True, "message": _OTP_SENT, "data": {}}
 
     except Exception as e:
         raise _fail("Forgot password", e)
@@ -578,16 +621,9 @@ def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
             return {"success": False, "message": "New password और Confirm Password match नहीं कर रहे।", "data": {}}
 
         user = _find_user_by_email(db, body.email)
-        if not user:
-            return {"success": False, "message": "Email registered नहीं है।", "data": {}}
-        if not user.otp or not user.otp_expiry:
-            return {"success": False, "message": "Reset OTP नहीं मिला। पहले Forgot Password करें।", "data": {}}
-        if is_otp_expired(user.otp_expiry):
-            return {"success": False, "message": "OTP expire हो गया। Forgot Password दोबारा करें।", "data": {}}
-        if not secrets.compare_digest(user.otp, body.otp.strip()):
-            if _otp_attempts_exceeded(body.email):
-                return _burn_otp(db, user, body.email)
-            return {"success": False, "message": "OTP गलत है। दोबारा check करें।", "data": {}}
+        if (not user or not user.otp or is_otp_expired(user.otp_expiry)
+                or not secrets.compare_digest(user.otp.encode(), body.otp.strip().encode())):
+            return _reject_reset_otp(db, user, body.email)
 
         err = validate_password_strength(body.new_password)
         if err:

@@ -35,7 +35,8 @@ from datetime import datetime, timedelta
 from backend.database.db import (AccountDeletion, BazarComment, BazarCommentLike,
                                  BazarFollow, BazarLike,
                                  BazarPost, Buyer, ChatHistory, CropAppeal,
-                                 DealerProduct, DukanShop, MandiAlert, Order,
+                                 DealerProduct, DukanShop, MandiAlert,
+                                 NewsComment, NewsLike, Order,
                                  PushSubscription, RentalProvider,
                                  SellerVerification, User, UserCrop, UserProfile)
 
@@ -137,6 +138,10 @@ def erase(db, user: User, verified_by: str, reason: str = "") -> AccountDeletion
     erased["follows"] = db.query(BazarFollow).filter(
         (BazarFollow.follower_id == uid) | (BazarFollow.following_id == uid)
     ).delete(synchronize_session=False)
+    erased["news_comments"] = db.query(NewsComment).filter(NewsComment.users_id == uid) \
+        .delete(synchronize_session=False)
+    erased["news_likes"] = db.query(NewsLike).filter(NewsLike.user_identifier == f"user-{uid}") \
+        .delete(synchronize_session=False)
     erased["chats"] = db.query(ChatHistory).filter(ChatHistory.user_id == uid) \
         .delete(synchronize_session=False)
     erased["crops"] = db.query(UserCrop).filter(UserCrop.user_id == uid) \

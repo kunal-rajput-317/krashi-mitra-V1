@@ -2583,6 +2583,10 @@ def _ensure_postgres_columns():
         "payments": [
             ("tds", "INTEGER NOT NULL DEFAULT 0"),
         ],
+        # Added 2026-12-22: NULL on old rows, whose author was never recorded.
+        "news_comments": [
+            ("users_id", "INTEGER"),
+        ],
     }
 
     with engine.begin() as conn:
@@ -2606,6 +2610,10 @@ def _ensure_postgres_columns():
         conn.execute(text(
             'CREATE INDEX IF NOT EXISTS ix_buyers_owner_user_id '
             'ON buyers (owner_user_id)'
+        ))
+        conn.execute(text(
+            'CREATE INDEX IF NOT EXISTS ix_news_comments_users_id '
+            'ON news_comments (users_id)'
         ))
 
         conn.execute(text("""
@@ -3276,6 +3284,7 @@ _FOREIGN_KEYS = [
     ("bazar_comments",     "post_id",         "bazar_posts",        "id", "CASCADE"),
     ("bazar_follows",      "follower_id",     "users",              "id", "CASCADE"),
     ("bazar_follows",      "following_id",    "users",              "id", "CASCADE"),
+    ("news_comments",      "users_id",        "users",              "id", "CASCADE"),
 ]
 
 
@@ -3483,6 +3492,12 @@ class NewsComment(Base):
 
     id           = Column(Integer,  primary_key=True, index=True)
     news_id      = Column(String(64), nullable=False, index=True)
+    # Who wrote it, so deleting the account deletes the comment. NULL on every
+    # row written before 22 Dec 2026: those never recorded an author.
+    users_id     = Column(Integer,
+                          ForeignKey("users.id", ondelete="CASCADE",
+                                     name="fk_news_comments_users_id"),
+                          nullable=True, index=True)
     author_name  = Column(String(80), nullable=False)
     location     = Column(String(100), nullable=True)
     comment_text = Column(Text, nullable=False)

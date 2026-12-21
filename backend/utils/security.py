@@ -26,6 +26,14 @@ _INSECURE_DEFAULTS = {
 }
 
 
+def api_docs_urls(is_prod: bool = IS_PROD) -> dict:
+    """FastAPI() arguments: /docs, /redoc and /openapi.json work on a laptop and
+    do not exist on the live site, where they listed every admin route."""
+    if not is_prod:
+        return {}
+    return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+
+
 def assert_secrets_configured() -> None:
     """
     Refuse to boot in production with repo-default secrets.
@@ -257,16 +265,21 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """
     Baseline response headers.
 
-    No Content-Security-Policy yet: the frontend leans on inline `onclick=`
-    handlers and innerHTML templating throughout, so any policy strict enough
-    to matter would need 'unsafe-inline' (which buys nothing) or a refactor of
-    every page. frame-ancestors is enforced via X-Frame-Options instead, which
-    covers the clickjacking case that actually applies to us.
+    The Content-Security-Policy has no script-src on purpose: the frontend leans
+    on inline `onclick=` handlers throughout, and AdSense loads scripts from
+    domains it does not list. So it does NOT stop an injected script; escaping
+    does. It closes what costs nothing to close: plugins, a <base> tag that
+    would redirect every relative script on the page, and framing.
     """
+    CSP = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        # Pages only: on a PDF, object-src can stop the browser's own viewer.
+        if response.headers.get("content-type", "").startswith("text/html"):
+            response.headers.setdefault("Content-Security-Policy", self.CSP)
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.headers.setdefault(
             "Permissions-Policy", "geolocation=(self), microphone=(), camera=()"
