@@ -111,11 +111,13 @@ class TestPromoCopy:
         """A missing static file on this site answers 200 with HTML, so a
         broken path here would fail silently on ~10,000 pages — nothing would
         404, the card would just render empty. Assert the file, not the tag."""
+        import re
         from pathlib import Path
 
         body = client.get("/bhav/wheat/up").text
         src = "/images/seeds/wheat-seed-hd2967-card.webp"
-        assert f'src="{src}"' in body
+        # A replaced picture is served with "?v=N" (backend/utils/image_versions.py).
+        assert re.search(r'src="' + re.escape(src) + r'(\?v=\d+)?"', body)
         on_disk = Path(__file__).resolve().parents[1] / "frontend" / src.lstrip("/")
         assert on_disk.is_file(), f"{src} is referenced but not committed"
         assert on_disk.read_bytes()[:4] == b"RIFF", "not a real WebP"

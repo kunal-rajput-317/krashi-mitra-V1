@@ -22,12 +22,17 @@
 # browser (मेरी फसल) carries its own hand-placed class="km-photo-credits" line
 # beside them; that line stands in for the generic crop-photo sentence here.
 #
+# The same pass gives replaced pictures their new address on pages, scripts
+# and JSON (backend/utils/image_versions.py).
+#
 # Must sit INSIDE ConditionalGetMiddleware (added before it in main.py), so the
 # ETag is a hash of the page as it is actually sent.
 # ============================================================
 
 import re
 from html import escape
+
+from backend.utils.image_versions import version_images
 
 # Licences that ask for nothing: no credit line is owed, so none is written.
 _NO_ATTRIBUTION = ("public domain", "cc0", "pd")
@@ -183,17 +188,33 @@ def add_credits(html: str) -> str:
     return html + block
 
 
-def _is_html_200(message) -> bool:
+# Scripts and JSON are rewritten too, but only for image addresses (they get
+# no credit block): the shop, the news feed and the dukan promo name product
+# pictures from inside JavaScript and JSON.
+_TEXT_TYPES = (b"application/javascript", b"text/javascript", b"application/json")
+
+
+def _kind(message):
+    """'html', 'text' (script or JSON) or None for a response left alone."""
     if message.get("status") != 200:
-        return False
+        return None
     ctype = b""
     for k, v in message.get("headers") or []:
         k = k.lower()
         if k == b"content-type":
             ctype = v.lower()
         elif k == b"content-encoding":
-            return False
-    return ctype.startswith(b"text/html")
+            return None
+    if ctype.startswith(b"text/html"):
+        return "html"
+    if ctype.startswith(_TEXT_TYPES):
+        return "text"
+    return None
+
+
+def rewrite(text: str, kind: str) -> str:
+    text = version_images(text)
+    return add_credits(text) if kind == "html" else text
 
 
 class PhotoCreditMiddleware:
@@ -207,6 +228,7 @@ class PhotoCreditMiddleware:
             return
 
         start = None
+        kind = None
         chunks: list[bytes] = []
         size = 0
         passthrough = False
@@ -222,13 +244,14 @@ class PhotoCreditMiddleware:
                 await send(extra)
 
         async def _send(message):
-            nonlocal start, size, passthrough
+            nonlocal start, kind, size, passthrough
             if passthrough:
                 await send(message)
                 return
             t = message["type"]
             if t == "http.response.start":
-                if not _is_html_200(message):
+                kind = _kind(message)
+                if kind is None:
                     passthrough = True
                     await send(message)
                     return
@@ -255,7 +278,7 @@ class PhotoCreditMiddleware:
 
             raw = b"".join(chunks)
             try:
-                new = add_credits(raw.decode("utf-8")).encode("utf-8")
+                new = rewrite(raw.decode("utf-8"), kind).encode("utf-8")
             except Exception:  # never let a credit line break a page
                 new = raw
             headers = [(k, v) for k, v in start.get("headers") or []

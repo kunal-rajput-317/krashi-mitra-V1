@@ -94,3 +94,48 @@ def test_hand_placed_line_does_not_hide_a_pages_own_photos():
     out = add_credits(html)
     assert 'data-km-credits="page"' in out
     assert "Roger Culos" in out
+
+
+# ── Replaced pictures get a new address ─────────────────────────────
+# Images are cached as immutable, so a picture replaced at the same address
+# would keep showing its old bytes. backend/utils/image_versions.py gives each
+# one a ?v=N address on every page, script and JSON response.
+
+def test_every_versioned_picture_exists():
+    from backend.utils.image_versions import VERSIONS
+    missing = [p for p in VERSIONS if not (ROOT / "frontend" / p).is_file()]
+    assert not missing, missing
+
+
+def test_replaced_article_picture_is_served_at_its_new_address(client):
+    r = client.get("/articles/prakritik-kheti-jeevamrit")
+    assert r.status_code == 200
+    assert "prakritik-kheti-jeevamrit.webp?v=2" in r.text
+    assert "prakritik-kheti-jeevamrit.webp\"" not in r.text
+    # Its credit line still finds it.
+    assert 'data-km-credits="page"' in r.text or "km-photo-credits" in r.text
+
+
+def test_scripts_name_replaced_pictures_at_their_new_address(client):
+    r = client.get("/dukan-promo.js")
+    assert r.status_code == 200
+    from backend.utils.image_versions import VERSIONS
+    named = [p for p in VERSIONS if p in r.text]
+    assert named, "dukan-promo.js should name at least one replaced picture"
+    for p in named:
+        assert r.text.count(p) == r.text.count(p + "?v="), p
+
+
+def test_untouched_pictures_keep_their_address():
+    from backend.utils.image_versions import version_images
+    s = '<img src="/images/articles/chana-unnat-kheti.webp">'
+    assert version_images(s) == s
+    once = version_images('"/images/fertilizers/Urea.webp"')
+    assert once == '"/images/fertilizers/Urea.webp?v=2"'
+    assert version_images(once) == once
+
+
+def test_homepage_no_longer_asks_for_retired_crop_photos():
+    html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+    for name in ("Vigna mungo", "Cluster bean", "Maida flour", "Sweet limes"):
+        assert name not in html, name
