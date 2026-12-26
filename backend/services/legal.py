@@ -150,19 +150,28 @@ _END = r"(?![\w\u0900-\u0963\u0966-\u097F])"
 _KN_PER = r"(?:ಎಕರೆಗೆ|ಹೆಕ್ಟೇರಿಗೆ|ಹೆಕ್ಟೇರ್‌ಗೆ|ಗಿಡಕ್ಕೆ)"
 _PERN = r"(?:\d+(?:[.,]\d+)?\s*)?"
 _NUM = r"\d+(?:[.,]\d+)?\s*(?:(?:-|–|से|to)\s*\d+(?:[.,]\d+)?\s*)?"
+_FERT = (r"(?:यूरिया|urea|डीएपी|DAP|एमओपी|MOP|पोटाश|एसएसपी|SSP|एनपीके|NPK|"
+         r"(?:ज़िंक|जिंक|zinc)|जिप्सम|gypsum)")
 DOSE_RE = re.compile(
     "|".join((
         # up to a few words between amount and rate: "25 किग्रा जिंक सल्फेट/हे"
         # "per 10 litres" is still per: "3 मि.ली. प्रति 10 लीटर पानी", "/15 लीटर पंप"
-        _NUM + _AMOUNT + _END + r"[^।;,.\n\d()]{0,30}?" + _PER + r"\s*" + _PERN + _BASE + _END,
+        # and a grade in brackets between them: "10 किलो ज़िंक सल्फेट (21% वाला) प्रति एकड़"
+        _NUM + _AMOUNT + _END + r"[^।;,.\n\d()]{0,30}?(?:\([^()\n]{1,30}\)\s*)?" + _PER + r"\s*" + _PERN + _BASE + _END,
+        # "एक एकड़ पर 1 बोरी DAP". "एक एकड़ में 40 किलो बीज" is the allowed way to
+        # give a seed rate, so this one needs a fertiliser's name to follow.
+        r"(?:एक|1)\s+(?:एकड़|बीघा|बीघे|हेक्टेयर)\s+(?:में|पर|के लिए)\s+(?:[^।;,.\n\d()]{0,20}\s)?"
+        + _NUM + r"(?:किलोग्राम|किलो|किग्रा|बोरी|kg)\s*" + _FERT,
         # "प्रति एकड़ 50 किलो", "Per acre: N-50kg"
         _PER + r"\s*" + _PERN + _BASE + _END + r"\s*:?\s*(?:[A-Za-z]{1,3}\s*[-–:]\s*)?"
         + r"(?:(?:लगभग|करीब|क़रीब|about|approx\.?|around|ಸುಮಾರು)\s*)?"
         + _NUM + _AMOUNT + _END,
         _NUM + r"(?:लीटर|ली\.?|litre|liter|l)\s*(?:पानी|गोमूत्र)(?:</strong>)?\s*में\s*" + _NUM + _AMOUNT
         + _END,
-        # fumigant tablets in a store: "1 गोली प्रति क्विंटल", "1 गोली/टन"
-        _NUM + r"(?:गोली|गोलियाँ|टैबलेट|tablets?)" + _END + r"\s*" + _PER + r"\s*"
+        # fumigant tablets in a store: "1 गोली प्रति क्विंटल", "1 गोली/टन", and the
+        # count spelled out, which is how a maize guide got past this until Dec
+        # 2026: "Aluminium Phosphide Tablet (एक टैबलेट प्रति टन)"
+        r"(?:" + _NUM + r"|(?<![\w\u0900-\u097F])(?:एक|दो|तीन|चार|one|two|three)\s+)" + r"(?:गोली|गोलियाँ|टैबलेट|tablets?)" + _END + r"\s*" + _PER + r"\s*"
         + r"(?:क्विंटल|टन|ton|tonne|quintal)" + _END,
         # Kannada says "per acre" with a case ending, not a separate word:
         # "ಎಕರೆಗೆ 10 ಕೆಜಿ", "ಎಕರೆಗೆ: ಸಾರಜನಕ 50 ಕಿ.ಗ್ರಾ", "10 ಕೆಜಿ/ಎಕರೆಗೆ"

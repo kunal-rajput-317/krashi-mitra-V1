@@ -133,6 +133,30 @@ def sweep(index_path: Path = INDEX, write: bool = True) -> list[str]:
     return changed
 
 
+NEWS_DATA = ROOT / "frontend" / "krashi_news_data.js"
+_NEWS_ITEM = re.compile(r"(\btime: ')([^']*)(',[^{}]*?link: 'articles/([^']+)')", re.S)
+
+
+def sweep_news(path: Path = NEWS_DATA, write: bool = True) -> list[str]:
+    """Same thing for the कृषि न्यूज़ hub, whose 58 stories are these articles.
+    Each carried a typed-in "आज ताज़ा" or "2 दिन पहले" that was only ever true
+    on the day it was typed."""
+    doc = path.read_text(encoding="utf-8")
+    changed: list[str] = []
+
+    def fix(m: re.Match) -> str:
+        iso = article_date(m.group(4))
+        new = label(iso) if iso else ""
+        if new != m.group(2):
+            changed.append(m.group(4))
+        return m.group(1) + new + m.group(3)
+
+    out = _NEWS_ITEM.sub(fix, doc)
+    if write and changed:
+        path.write_text(out, encoding="utf-8")
+    return changed
+
+
 if __name__ == "__main__":
     import argparse
 
@@ -140,7 +164,7 @@ if __name__ == "__main__":
     ap.add_argument("--check", action="store_true",
                     help="report what is stale, write nothing")
     ns = ap.parse_args()
-    hit = sweep(write=not ns.check)
+    hit = sweep(write=not ns.check) + [f"news: {s}" for s in sweep_news(write=not ns.check)]
     print(f"{'stale' if ns.check else 'updated'}: {len(hit)} card(s)")
     for s in hit[:20]:
         print(f"  {s}")

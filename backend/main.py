@@ -381,9 +381,9 @@ async def startup():
     try:
         from backend.services import msp as _msp
         _p = _msp.pending()
-        if _p["unverified"] or _p["expired"]:
+        if any(_p.values()):
             log.info(f"ℹ️ MSP block hidden for — unverified: {_p['unverified'] or '—'}; "
-                  f"season expired: {_p['expired'] or '—'} "
+                  f"season expired: {_p['expired'] or '—'}; ending soon: {_p['ending'] or '—'} "
                   f"(fix in backend/data/msp_rates.json)")
     except Exception as e:
         log.warning(f"⚠️ MSP config check skipped (non-fatal): {e}")
@@ -533,6 +533,9 @@ app.include_router(naksha_route.router)  # /naksha, /naksha/{state}[/jile] + /ma
 
 from backend.routes import zameen as zameen_route
 app.include_router(zameen_route.router)  # /bigha-calculator — ज़मीन इकाई कैलकुलेटर (बीघा ↔ एकड़, per state)
+
+from backend.routes import msp as msp_route
+app.include_router(msp_route.router)  # /msp + /msp/{crop} — MSP rates per season, read against the week's mandi prices
 
 from backend.routes import sawal as sawal_route
 app.include_router(sawal_route.router)  # /sawal — removed 2026-09-28; every URL answers 410

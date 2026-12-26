@@ -318,6 +318,7 @@ _PREFIX = (
     ("/rental", "rental"), ("/naksha", "naksha"), ("/map", "naksha"),
     ("/bigha-calculator", "naksha"),
     ("/weather", "weather"), ("/ganna", "ganna"),
+    ("/msp", "msp"),
     ("/bhav", "bhav"), ("/khoj", "khoj"), ("/chat", "chat"),
 )
 
@@ -332,6 +333,7 @@ _SECTION_TOPICS = {
     "yojana":     ("yojana",),
     "weather":    ("mausam",),
     "bhav":       ("mandi",),
+    "msp":        ("mandi",),
 }
 
 

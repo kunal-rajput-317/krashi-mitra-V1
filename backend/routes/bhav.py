@@ -777,6 +777,16 @@ def _is_current(fresh_iso: str) -> bool:
     return n is not None and n <= _AGE_QUIET_DAYS
 
 
+def _stale_h1(h1: str, current: bool) -> str:
+    """A visible headline over an old price drops its "today".
+
+    The Hindi defaults are built with "आज" only while current; this also
+    strips the state-language headline's word for it (Marathi "आजचे" in
+    data/state_lang.json), so a local-language page cannot call a weeks-old
+    price today's either. Titles keep "भाव आज" on purpose — see _is_current."""
+    return h1 if current else h1.replace(" आजचे", "")
+
+
 # Agmarknet's commodity list carries a few non-crop items (livestock, fuel).
 # They keep their own pages if someone lands on one, but they are never
 # surfaced as "crops" in the hub, the sitemap, or the related-crop chips.
@@ -2248,6 +2258,8 @@ padding-top:10px;border-top:1px dashed var(--border)}
 .msp-box.below .msp-cmp b{color:#9a6407}
 .msp-fine{font-size:11px;color:var(--text-soft);line-height:1.5;margin-top:8px}
 .msp-fine a{color:var(--text-soft);text-decoration:underline}
+.msp-more{display:block;margin-top:9px;padding-top:9px;border-top:1px dashed var(--border);
+font-size:13px;font-weight:700;color:var(--green-mid);text-decoration:none;line-height:1.45}
 @media(max-width:560px){.msp-val{font-size:20px}}
 .better{background:var(--white);border:1px solid var(--border);border-left:4px solid var(--amber);
 border-radius:var(--radius-md);padding:15px 18px;box-shadow:var(--shadow-sm);margin-top:16px}
@@ -3085,6 +3097,7 @@ _DRAWER_ITEMS = [("home", f"{SITE}/", "🏠", "मुख्य"),
                   ("bhav", f"{SITE}/bhav", "📈", "सभी भाव सूची"),
                   ("bazar", f"{SITE}/krashi_bajar", "🧺", "कृषि बाज़ार"),
                   ("shop", f"{SITE}/shop", "🛒", "दुकान"),
+                  ("msp", f"{SITE}/msp", "⚖️", "MSP रेट लिस्ट"),
                   ("rental", f"{SITE}/rental", "⚙️", "किराये की मशीन"),
                   ("poultry", f"{SITE}/pashupalan/anda-rate", "🥚", "अंडे का रेट"),
                   ("khoj", f"{SITE}/khoj", "🔍", "कृषि खोज"),
@@ -5314,8 +5327,11 @@ def bhav_state_hub(state: str):
     _ldc = state_lang.variants("descs", "state_all", lang, _lv)
     if _ldc:
         desc = _fit(*_ldc, limit=162)
-    head_h1 = escape(state_lang.h1("state_all", lang, _lv,
-                                   f"{hi_state} में आज के मंडी भाव — फसल चुनें"))
+    # "आज के" only while current — see _stale_h1. Checked 18 Dec 2026:
+    # /bhav/rajya/arunachal-pradesh said "आज के मंडी भाव" over 9 Nov prices.
+    head_h1 = escape(_stale_h1(state_lang.h1(
+        "state_all", lang, _lv,
+        f"{hi_state} में {'आज के ' if _cur else ''}मंडी भाव — फसल चुनें"), _cur))
     _lf = state_lang.faqs("state_all", lang, _lv)
     if _lf:
         faq_html, faq_ld = _faq(_lf)
@@ -5502,6 +5518,11 @@ def bhav_district_hub(state: str, district: str):
     # The FAQ quotes real rates — the three biggest crops on the board — so the
     # answer to "<district> mandi bhav" is readable straight from the result.
     _top_rates = [(_hindi_name(cn), board[c]["avg"]) for c, cn in ordered if c in board][:3]
+    # The questions keep "आज" — they are what farmers type. The answers say
+    # "आज का" only while the place's newest price is current (_is_current):
+    # on 18 Dec 2026 /bhav/rajya/tamil-nadu/thiruvarur answered "ऊपर सूची में
+    # हर फसल का आज का भाव है" over prices last reported on 25 Sep.
+    _cur_now = _is_current(fresh)
     faqs = [
         *([(f"आज {dn_hi} मंडी का भाव क्या है?",
             f"{as_of_hi} की सरकारी रिपोर्ट के अनुसार {dn_hi} ({hi_state}) की मंडियों में "
@@ -5510,9 +5531,12 @@ def bhav_district_hub(state: str, district: str):
           if _top_rates else []),
         (f"{dn_hi} मंडी में आज किन फसलों का भाव है?",
          f"{as_of_hi} को {dn_hi} ({hi_state}) की मंडियों में {len(crops_here)} फसलों के भाव सरकारी "
-         f"रिपोर्ट (data.gov.in / Agmarknet) में दर्ज हैं। ऊपर सूची में हर फसल का आज का भाव है।"),
+         f"रिपोर्ट (data.gov.in / Agmarknet) में दर्ज हैं। "
+         + ("ऊपर सूची में हर फसल का आज का भाव है।" if _cur_now else
+            "ऊपर हर फसल पर टैप करें — उसका आखिरी दर्ज भाव तारीख के साथ दिखेगा।")),
         (f"{dn_hi} मंडी का आज का भाव कैसे देखें?",
-         f"ऊपर सूची में अपनी फसल पर टैप करें — {dn_hi} की मंडियों का आज का न्यूनतम, अधिकतम और मॉडल भाव "
+         f"ऊपर सूची में अपनी फसल पर टैप करें — {dn_hi} की मंडियों का "
+         f"{'आज का' if _cur_now else 'आखिरी दर्ज'} न्यूनतम, अधिकतम और मॉडल भाव "
          f"प्रति क्विंटल दिख जाएगा, साथ में पिछले दिनों का रुझान भी।"),
     ]
     faq_html, faq_ld = _faq(faqs)
@@ -5573,8 +5597,9 @@ def bhav_district_hub(state: str, district: str):
     _ldc = state_lang.variants("descs", "district_all", lang, _lv)
     if _ldc:
         desc = _fit(*_ldc, limit=162)
-    head_h1 = escape(state_lang.h1("district_all", lang, _lv,
-                                   f"{dn_hi} मंडी भाव आज"))
+    head_h1 = escape(_stale_h1(state_lang.h1(
+        "district_all", lang, _lv,
+        f"{dn_hi} मंडी भाव{' आज' if _cur else ''}"), _cur))
     _lf = state_lang.faqs("district_all", lang, _lv)
     if _lf:
         faq_html, faq_ld = _faq(_lf)
@@ -5583,7 +5608,10 @@ def bhav_district_hub(state: str, district: str):
             (state_lang.word("bhav", lang, "मंडी भाव"), f"{SITE}/bhav"),
             (hi_state, f"{SITE}/bhav/rajya/{ss}"), (dn_hi, canon)]))
     n_mandis = len(all_mandis)
-    head_sub = (f"📅 {as_of_hi} · {escape(hi_state)} · {n_priced} फसलें"
+    # No crop on the board (all went quiet): "· 0 फसलें" beside the date read
+    # as "nothing was traded on 25 Sep" — leave the count out instead.
+    head_sub = (f"📅 {as_of_hi} · {escape(hi_state)}"
+                + (f" · {n_priced} फसलें" if n_priced else "")
                 + (f" · {n_mandis} {'मंडी' if n_mandis == 1 else 'मंडियां'}" if n_mandis else ""))
     hub_map_html = _district_hub_satellite_map_html(state=sn, district=dn,
                                                     s_slug=ss, d_slug=ds, d_hi=dn_hi)
@@ -5859,31 +5887,48 @@ def _poultry_cta(cs: str) -> str:
 # does is that MSP is ₹2,585. Tier 4 has a real district average, so it gets
 # the comparison; tiers 2/3 show the figure alone (which is what "गेहूं का MSP
 # कितना है" actually asks for). Renders nothing when services/msp.py has no
-# confirmed, in-season number — see the two guards documented there.
+# sourced, in-season number — see the guards documented there.
+#
+# The compared price carries ITS OWN date (`as_of`), never "आज": until 24 Dec
+# 2026 this box said "आज का औसत मंडी भाव" over whatever the district last
+# reported, however old, one line below a board that named the real date.
 
-def _msp_html(commodity: str, avg=None) -> str:
+def _msp_next(m: dict) -> str:
+    """'रबी 2027-28 (1 अप्रैल 2027 से) के लिए ₹2,610/क्विंटल घोषित है' — the
+    rate a crop standing in the field today will actually be bought at."""
+    n = m.get("next")
+    if not n:
+        return ""
+    return (f'{n["short"]} ({_hindi_date(n["from"])} से) के लिए '
+            f'₹{n["msp"]:,}/क्विंटल घोषित है')
+
+
+def _msp_html(commodity: str, avg=None, as_of: str = "") -> str:
     m = msp.msp_for(commodity)
     if not m:
         return ""
-    cmp_ = msp.compare(avg, m["msp"]) if avg else None
+    cmp_ = (msp.compare(avg, m["msp"])
+            if avg and as_of and m["comparable"] else None)
+    price = f"{escape(as_of)} का औसत मंडी भाव"
 
     if not cmp_:
         tone, line = "flat", ""
     elif cmp_["side"] == "above":
         tone = "above"
-        line = (f'आज का औसत मंडी भाव MSP से <b>₹{cmp_["abs_diff"]:,} '
-                f'({cmp_["pct"]:g}%) ऊपर</b> है — मंडी में समर्थन मूल्य से बेहतर दाम मिल रहा है।')
+        line = (f'{price} MSP से <b>₹{cmp_["abs_diff"]:,} '
+                f'({cmp_["pct"]:g}%) ऊपर</b> है।')
     elif cmp_["side"] == "below":
         tone = "below"
-        line = (f'आज का औसत मंडी भाव MSP से <b>₹{cmp_["abs_diff"]:,} '
+        line = (f'{price} MSP से <b>₹{cmp_["abs_diff"]:,} '
                 f'({abs(cmp_["pct"]):g}%) नीचे</b> है — आपकी फसल की सरकारी खरीद चल रही हो तो '
                 f'क्रय केंद्र पर MSP का विकल्प भी देख लें।')
     else:
         tone = "at"
-        line = 'आज का औसत मंडी भाव MSP के लगभग बराबर है।'
+        line = f'{price} MSP के लगभग बराबर है।'
 
+    nxt = _msp_next(m)
     note = f' {escape(m["note"])}' if m.get("note") else ""
-    src = (f'<a href="{escape(m["source_url"])}" rel="nofollow" target="_blank">'
+    src = (f'<a href="{escape(m["source_url"])}" rel="nofollow noopener" target="_blank">'
            f'{escape(m["source_label"])}</a>' if m.get("source_url")
            else escape(m.get("source_label", "")))
     return (f'<section class="msp-box {tone}">'
@@ -5894,35 +5939,39 @@ def _msp_html(commodity: str, avg=None) -> str:
             f'<span class="msp-val">₹{m["msp"]:,}<small>/क्विंटल</small></span>'
             f'</div>'
             + (f'<p class="msp-cmp">{line}</p>' if line else "")
+            + (f'<p class="msp-cmp">अगला सीजन: {escape(nxt)}।</p>' if nxt else "")
             + f'<p class="msp-fine">MSP वह न्यूनतम दाम है जिस पर सरकार यह फसल खरीदती है।{note} '
               f'स्रोत: {src}</p>'
+              f'<a class="msp-more" href="{escape(m["href"])}">'
+              f'{escape(m["hi"])} का MSP: पिछले साल, हिसाब और राज्यवार मंडी भाव →</a>'
               '</section>')
 
 
-def _msp_faqs(commodity: str, avg=None, place: str = "") -> list:
+def _msp_faqs(commodity: str, avg=None, place: str = "", as_of: str = "") -> list:
     """FAQ pairs for the MSP block. Fed into the SAME `faqs` list the page
     renders from, so the visible Q&A and the FAQPage JSON-LD cannot drift."""
     m = msp.msp_for(commodity)
     if not m:
         return []
     hi = m["hi"]
+    nxt = _msp_next(m)
     out = [(f"{hi} का MSP (न्यूनतम समर्थन मूल्य) कितना है?",
             f"{m['season_label']} के लिए {hi} का न्यूनतम समर्थन मूल्य "
             f"₹{m['msp']:,} प्रति क्विंटल है। "
+            + (f"{nxt}। " if nxt else "")
             + (m["note"] + " " if m.get("note") else "")
-            + f"यह भारत सरकार (CACP) द्वारा घोषित दर है।")]
-    cmp_ = msp.compare(avg, m["msp"]) if avg else None
+            + "यह दर केंद्र सरकार की कैबिनेट समिति (CCEA) घोषित करती है।")]
+    cmp_ = (msp.compare(avg, m["msp"])
+            if avg and as_of and m["comparable"] else None)
     if cmp_ and place:
+        head = f"{place} में {hi} का {as_of} का औसत मंडी भाव ₹{int(avg):,} प्रति क्विंटल है, "
         if cmp_["side"] == "above":
-            ans = (f"{place} में {hi} का आज का औसत मंडी भाव ₹{int(avg):,} प्रति क्विंटल है, "
-                   f"जो MSP ₹{m['msp']:,} से ₹{cmp_['abs_diff']:,} अधिक है।")
+            ans = head + f"जो MSP ₹{m['msp']:,} से ₹{cmp_['abs_diff']:,} अधिक है।"
         elif cmp_["side"] == "below":
-            ans = (f"{place} में {hi} का आज का औसत मंडी भाव ₹{int(avg):,} प्रति क्विंटल है, "
-                   f"जो MSP ₹{m['msp']:,} से ₹{cmp_['abs_diff']:,} कम है। "
+            ans = (head + f"जो MSP ₹{m['msp']:,} से ₹{cmp_['abs_diff']:,} कम है। "
                    f"सरकारी खरीद चालू होने पर क्रय केंद्र पर MSP पर बेचा जा सकता है।")
         else:
-            ans = (f"{place} में {hi} का आज का औसत मंडी भाव ₹{int(avg):,} प्रति क्विंटल है, "
-                   f"जो MSP ₹{m['msp']:,} के लगभग बराबर है।")
+            ans = head + f"जो MSP ₹{m['msp']:,} के लगभग बराबर है।"
         out.append((f"{place} में {hi} का भाव MSP से ऊपर है या नीचे?", ans))
     return out
 
@@ -9048,8 +9097,11 @@ def _state_page(idx: dict, cs: str, commodity: str, ss: str) -> HTMLResponse:
     if _ldc:
         desc = _fit(*_ldc, limit=162)
     _lfq = {**_lv, "crop": hi_loc}
-    head_h1 = escape(state_lang.h1("crop_state", lang, _lfq,
-                                   f"{hi_state} में {hi} का भाव आज"))
+    # "आज" only while current — see _stale_h1. Checked 18 Dec 2026:
+    # /bhav/banana-green/meghalaya said "मेघालय में केला का भाव आज" over 15 Sep.
+    head_h1 = escape(_stale_h1(state_lang.h1(
+        "crop_state", lang, _lfq,
+        f"{hi_state} में {hi} का भाव{' आज' if _cur else ''}"), _cur))
     _lf = state_lang.faqs("crop_state", lang, _lfq)
     if _lf:
         faqs = _lf + _msp_faqs(commodity)
@@ -9455,7 +9507,7 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
     # too. The premise of this whole change is that Hindi is understood here and
     # merely not SEARCHED in — so a Hindi MSP answer below a Marathi one costs
     # polish, while a missing MSP answer would cost a farmer the floor price.
-    msp_faqs = _msp_faqs(commodity, st["avg"], d_hi)
+    # They are added below, once the page's own month name is known.
 
     # ── The page's own language, decided by the state it is about ──────────
     # Everywhere but Maharashtra this resolves to "hi" and every line from here
@@ -9476,6 +9528,10 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
         as_of_loc = state_lang.date_str(_d.day, _d.month, _d.year, lang, as_of_hi)
     except (TypeError, ValueError):
         pass
+    # The MSP sentences are Hindi. Marathi shares the script, so its month name
+    # reads naturally inside them; a Tamil or Kannada one would not.
+    msp_date = as_of_loc if lang == "mr" else as_of_hi
+    msp_faqs = _msp_faqs(commodity, st["avg"], d_hi, msp_date)
     # {lo}/{hi} are passed only when this district really reported both — the
     # min/max FAQ is then dropped whole rather than answered vaguely.
     d_loc = state_lang.district(d_hi, lang)
@@ -9685,8 +9741,7 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
     # reported sugar for 57 days. The date was honest; the headline was not.
     page_h1 = state_lang.h1("crop_district", lang, {**_lv, "crop": hi_loc},
                             f"{'आज का ' if _cur else ''}{hi} भाव — {d_hi} मंडी")
-    if not _cur:
-        page_h1 = page_h1.replace(" आजचे", "")      # Marathi "today's"
+    page_h1 = _stale_h1(page_h1, _cur)
 
     map_html = _mandi_satellite_map_html(state=state, district=district,
                                          prices=prices, commodity=commodity,
@@ -9733,7 +9788,7 @@ def bhav_page(c_slug: str, s_slug: str, d_slug: str):
 }})();
 </script>
 
-{_msp_html(commodity, st["avg"])}
+{_msp_html(commodity, st["avg"], msp_date)}
 
 {_dukan_pitch(district)}
 

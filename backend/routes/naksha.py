@@ -78,11 +78,18 @@ _REGION_ORDER = ["उत्तर भारत", "मध्य भारत", "�
                  "दक्षिण भारत", "पूर्वोत्तर भारत"]
 
 # Official State Land Records (भूलेख / खसरा-खतौनी) Portals
+#
+# A state that is missing here gets NO portal link (see _bhulekh). It used to
+# fall back to upbhulekh.gov.in, so until Dec 2026 every page for Kerala, Goa,
+# Assam, Delhi and 14 others sent its reader to Uttar Pradesh's land records.
+# Add a state only after opening its portal: a .gov.in / .nic.in address (or
+# the state society's own, as in Punjab), never a look-alike.
+# Checked 22 Dec 2026: Telangana's Dharani closed in Apr 2025 (now भू भारती).
 _BHULEKH = {
     "uttar-pradesh": ("https://upbhulekh.gov.in/", "UP भूलेख (खसरा-खतौनी)"),
     "madhya-pradesh": ("https://mpbhulekh.gov.in/", "MP भूलेख पोर्टल"),
     "rajasthan": ("https://apnakhata.rajasthan.gov.in/", "अपना खाता (राजस्थान)"),
-    "bihar": ("http://biharbhumi.bihar.gov.in/", "बिहार भूमि पोर्टल"),
+    "bihar": ("https://biharbhumi.bihar.gov.in/", "बिहार भूमि पोर्टल"),
     "haryana": ("https://jamabandi.nic.in/", "जमाबंदी हरियाणा"),
     "punjab": ("https://plrs.org.in/", "PLRS पंजाब"),
     "gujarat": ("https://anyror.gujarat.gov.in/", "AnyRoR गुजरात"),
@@ -90,14 +97,47 @@ _BHULEKH = {
     "chhattisgarh": ("https://bhuiyan.cg.nic.in/", "भुइयां छत्तीसगढ़"),
     "jharkhand": ("https://jharbhoomi.jharkhand.gov.in/", "झारभूमि"),
     "uttarakhand": ("https://bhulekh.uk.gov.in/", "देवभूमि भूलेख UK"),
-    "himachal-pradesh": ("https://himachal.nic.in/", "हिमभूमि HP"),
+    "himachal-pradesh": ("https://himbhoomilmk.nic.in/", "हिमभूमि HP"),
     "odisha": ("http://bhulekh.ori.nic.in/", "ओडिशा भूलेख"),
     "west-bengal": ("https://banglarbhumi.gov.in/", "बांगलार भूमि WB"),
     "andhra-pradesh": ("https://meebhoomi.ap.gov.in/", "MeeBhoomi AP"),
-    "telangana": ("https://dharani.telangana.gov.in/", "धरणी पोर्टल TG"),
+    "telangana": ("https://bhubharati.telangana.gov.in/", "भू भारती तेलंगाना"),
     "karnataka": ("https://landrecords.karnataka.gov.in/service2/", "Bhoomi कर्नाटक"),
     "tamil-nadu": ("https://eservices.tn.gov.in/eservicesnew/land/chitta.html", "Patta Chitta TN"),
+    "kerala": ("https://entebhoomi.kerala.gov.in/", "एंटे भूमि केरल"),
+    "assam": ("https://landrevenue.assam.gov.in/", "राजस्व विभाग असम"),
+    "tripura": ("https://jami.tripura.gov.in/", "जमी त्रिपुरा"),
 }
+
+# Our own how-to for a state's land records: key → (article slug, link text).
+# The map pages say plainly that they are not the revenue map, so the reader
+# who came for a खसरा needs somewhere to go next.
+_LAND_GUIDES = {
+    "uttar-pradesh": ("up-khatauni-kaise-dekhe",
+                      "UP खतौनी कैसे देखें और गलती कैसे सुधरवाएँ"),
+    "bihar": ("bihar-jamabandi-dakhil-kharij",
+              "बिहार जमाबंदी कैसे देखें, दाखिल-खारिज और सुधार"),
+    "rajasthan": ("rajasthan-apna-khata-jamabandi",
+                  "अपना खाता: जमाबंदी नकल, नामांतरण और बँटवारा"),
+}
+
+
+def _bhulekh(key: str) -> tuple | None:
+    """(url, label) of the state's own land-record portal, or None."""
+    return _BHULEKH.get(key)
+
+
+def _land_guide(key: str, cls: str = "") -> str:
+    """Link to our land-record guide for this state; '' where there is none."""
+    if key not in _LAND_GUIDES:
+        return ""
+    slug, text = _LAND_GUIDES[key]
+    href = f"/articles/{slug}"
+    if cls:
+        return f'<a class="{cls}" href="{href}">📜 {escape(text)}</a>'
+    return ('<div class="nk-farmer-grid" style="grid-template-columns:1fr;margin-top:12px">'
+            + _nk_card("yojana", href, "📜", text, "क्रम से तरीका, ज़रूरी कागज़ और आम गलतियाँ")
+            + "</div>")
 
 
 # The abbreviation a searcher actually types. "mp map" earned 2,708 impressions
@@ -1846,6 +1886,52 @@ _NK_CSS = """
   box-shadow: var(--nk-shadow-sm);
 }
 
+/* The 2 Sep 2026 redesign dropped the rules below while the district list, the
+   village list and the village page went on using the classes, so they showed
+   as bare text until 22 Dec 2026. tests/test_naksha_land_records.py now fails
+   on a layout class that has no rule. */
+.nk-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.nk-stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 18px 0 14px;
+}
+.nk-stat-card, .nk-side-card {
+  background: #ffffff;
+  border: 1.5px solid var(--nk-border-glass);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: var(--nk-shadow-sm);
+}
+.nk-st-lbl { font-size: 12px; font-weight: 700; color: var(--nk-text-soft); }
+.nk-st-val { font-size: 16px; font-weight: 800; color: var(--nk-emerald-dark); margin-top: 3px; }
+.nk-side-card { margin-top: 18px; padding: 16px; }
+.nk-side-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.nk-facts-list { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; font-size: 14px; }
+.nk-facts-list dt { color: var(--nk-text-soft); font-weight: 700; }
+.nk-facts-list dd { margin: 0; color: var(--nk-emerald-dark); font-weight: 800; }
+.nk-drow-actions { display: flex; align-items: center; margin-left: auto; }
+.nk-dact-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  background: #fff7e0;
+  color: #8f5b00;
+  border: 1px solid rgba(245, 183, 49, 0.4);
+}
+.nk-empty { font-size: 14px; font-weight: 600; color: var(--nk-text-soft); padding: 10px 2px; }
+@media (max-width: 600px) {
+  .nk-side-grid { grid-template-columns: 1fr; }
+  .nk-cta { flex-direction: column; }
+}
+
 .nk-sec { margin: 28px 0 0; }
 .nk-sec>h2 { font-family: var(--nk-font); font-size: 20px; font-weight: 800; color: var(--nk-emerald-dark); margin-bottom: 6px; }
 .nk-sec>p.nk-lede { font-size: 13.5px; color: var(--nk-text-mid); margin-bottom: 14px; }
@@ -2024,7 +2110,8 @@ def _tail_scripts(s: dict = None, initial: str = "", state_key: str = "", dslug:
         initial_js = json.dumps(initial, ensure_ascii=False)
         state_key_js = json.dumps(state_key or "uttar-pradesh")
         dslug_js = json.dumps(dslug)
-        bhulekh_info = _BHULEKH.get(state_key, ("https://bhulekh.gov.in/", "भूलेख पोर्टल"))
+        # No portal → the drawer has no such button, and the JS below is guarded.
+        bhulekh_info = _bhulekh(state_key) or ("", "")
         bhulekh_url_js = json.dumps(bhulekh_info[0])
         bhulekh_title_js = json.dumps(bhulekh_info[1], ensure_ascii=False)
         bigha_default_js = json.dumps(_bigha_default(state_key), ensure_ascii=False)
@@ -4625,8 +4712,15 @@ def naksha_hub():
 # ── one state's map ─────────────────────────────────────────────────────────
 
 def _map_app_container(key: str, s: dict, hi: str, is_district: bool = False, dslug: str = "", dist_hi: str = "", dist_en: str = "") -> str:
-    bhulekh_tuple = _BHULEKH.get(key, ("https://bhulekh.gov.in/", "भूलेख पोर्टल"))
-    bhulekh_url, bhulekh_label = bhulekh_tuple[0], bhulekh_tuple[1]
+    portal = _bhulekh(key)
+    drawer_bhulekh = (
+        f'<a id="nk-drawer-bhulekh" class="nk-drawer-btn bhulekh" href="{portal[0]}" '
+        f'target="_blank" rel="noopener">📄 {escape(portal[1])}</a>' if portal else
+        '<a class="nk-drawer-btn bhulekh" href="/bigha-calculator">📐 बीघा कैलकुलेटर</a>')
+    # /weather covers Uttar Pradesh only.
+    drawer_weather = (
+        '<a id="nk-drawer-weather" class="nk-drawer-btn weather" href="/weather">🌤️ मौसम देखें</a>'
+        if key == "uttar-pradesh" else "")
 
     search_placeholder = f"{dist_hi} का गांव या तहसील खोजें..." if is_district else f"{hi} का जिला या गांव खोजें..."
     drawer_initial_title = f"📍 {dist_hi} <small style='font-size:13px;color:var(--nk-text-soft)'>({dist_en})</small>" if is_district else f"🏛️ {hi} <small style='font-size:13px;color:var(--nk-text-soft)'>({s['n']} जिले)</small>"
@@ -4777,9 +4871,9 @@ def _map_app_container(key: str, s: dict, hi: str, is_district: bool = False, ds
       <button type="button" id="nk-drawer-close" class="nk-drawer-close" aria-label="बंद करें">✕</button>
     </div>
     <div class="nk-drawer-grid">
-      <a id="nk-drawer-weather" class="nk-drawer-btn weather" href="/weather">🌤️ मौसम देखें</a>
+      {drawer_weather}
       <a id="nk-drawer-bhav" class="nk-drawer-btn bhav" href="/bhav">💰 मंडी भाव</a>
-      <a id="nk-drawer-bhulekh" class="nk-drawer-btn bhulekh" href="{bhulekh_url}" target="_blank" rel="noopener">📄 {escape(bhulekh_label)}</a>
+      {drawer_bhulekh}
       <a id="nk-drawer-gaon" class="nk-drawer-btn gaon" href="{gaon_link_href}" {gaon_link_style}>🌾 गांव सूची</a>
       <a class="nk-drawer-btn dl" data-km-map-picker href="{_img(s, 'district-map.png')}" download="{s['prefix']}-{s['n']}-jile.png">⬇️ HD डाउनलोड</a>
     </div>
@@ -4926,10 +5020,6 @@ def _state_page(key: str, canon: str) -> HTMLResponse:
     map_container = _map_app_container(key, s, hi)
 
 
-    bhulekh_info = _BHULEKH.get(key, ("https://upbhulekh.gov.in/", "भूलेख पोर्टल"))
-    bhulekh_url = bhulekh_info[0]
-    bhulekh_label = bhulekh_info[1]
-
     # Same honesty rule as the district page: weather only where /weather has
     # it (UP), prices at the state's own hub, schemes at the page that carries
     # the private-website notice.
@@ -4941,8 +5031,7 @@ def _state_page(key: str, canon: str) -> HTMLResponse:
     else:
         _sc.append(_nk_card("yojana", "/sarkari_yojana", "📜", "सरकारी किसान योजनाएं",
                             "पात्रता, दस्तावेज़ व आधिकारिक लिंक"))
-    _sc.append(_nk_card("bhulekh", bhulekh_url, "📄", bhulekh_label,
-                        "खसरा-खतौनी व भू-अभिलेख नकल निकालें ↗", ext=True))
+    _sc.append(_land_card(key, sub="खसरा-खतौनी व भू-अभिलेख नकल निकालें ↗"))
     _sc.append(_nk_card("gaon", _jile_url(key), "🌾",
                         f"{hi} के जिले" if unsure else f"{hi} के सभी {count} जिले",
                         "जिलों की सूची व गांव डायरेक्टरी"))
@@ -4960,6 +5049,7 @@ def _state_page(key: str, canon: str) -> HTMLResponse:
 
 <!-- 4 Farmer Quick Action Cards -->
 <div class="nk-farmer-grid">{state_cards}</div>
+{_land_guide(key)}
 
 <!-- Compact HD Map Download Banner -->
 {_dl_card(s, f"⬇️ {hi} का HD नक्शा — मुफ्त डाउनलोड",
@@ -5265,6 +5355,16 @@ def _nk_card(cls: str, href: str, ic: str, title: str, sub: str, ext: bool = Fal
             f'<div class="nk-farmer-card-arrow">➔</div></a>')
 
 
+def _land_card(key: str, sub: str, label: str = "") -> str:
+    """The official land-record card. Where we have no confirmed portal the
+    slot goes to our own measuring tool, never to another state's records."""
+    portal = _bhulekh(key)
+    if portal:
+        return _nk_card("bhulekh", portal[0], "📄", label or portal[1], sub, ext=True)
+    return _nk_card("bhulekh", "/bigha-calculator", "📐", "बीघा कैलकुलेटर",
+                    "एकड़, हेक्टेयर व स्थानीय नाप बदलें")
+
+
 def _state_bhav_link(key: str) -> str:
     """The state's own price hub when the mandi feed has it, else /bhav."""
     try:
@@ -5374,10 +5474,6 @@ def _district_page(key: str, dslug: str) -> HTMLResponse:
          f"नक्शा CC BY 4.0 पर है, स्रोत में KrashiMitra.in लिख दें।"),
     ])
 
-    bhulekh_info = _BHULEKH.get(key, ("https://upbhulekh.gov.in/", "भूलेख पोर्टल"))
-    bhulekh_url = bhulekh_info[0]
-    bhulekh_label = bhulekh_info[1]
-
     map_container = _map_app_container(
         key, s, shi, is_district=True, dslug=dslug, dist_hi=hi, dist_en=en
     )
@@ -5395,8 +5491,8 @@ def _district_page(key: str, dslug: str) -> HTMLResponse:
                            "उत्तर प्रदेश के सभी जिलों का आज का मौसम"))
     cards.append(_card("yojana", scheme_href, "📜", scheme_name,
                        "पात्रता, दस्तावेज़ व आधिकारिक लिंक"))
-    cards.append(_card("bhulekh", bhulekh_url, "📄", f"{hi} भूलेख (खसरा-खतौनी)",
-                       "आधिकारिक भू-अभिलेख पोर्टल ↗", ext=True))
+    cards.append(_land_card(key, label=f"{hi} भूलेख (खसरा-खतौनी)",
+                            sub="आधिकारिक भू-अभिलेख पोर्टल ↗"))
     if key != "uttar-pradesh":
         cards.append(_card("gaon", _gaon_url(key, dslug), "🌾", f"{hi} के गांव व कस्बे",
                            f"सैटेलाइट नक्शा व {len(villages) if villages else 'सभी'} गांव खोजें"))
@@ -5415,6 +5511,7 @@ def _district_page(key: str, dslug: str) -> HTMLResponse:
 
 <!-- District quick links: this district's prices first, then the rest -->
 <div class="nk-farmer-grid">{link_cards}</div>
+{_land_guide(key)}
 
 <!-- Compact HD Map Download Banner -->
 {_dl_card(s, f"⬇️ {shi} का HD नक्शा",
@@ -5578,6 +5675,7 @@ def _gaon_page(key: str, dslug: str) -> HTMLResponse:
   <div class="nk-cta" style="margin-top:18px">
     <a class="nk-btn plain" href="{_d_url(key, dslug)}">🗺️ {escape(hi)} का पूरा नक्शा</a>
     <a class="nk-btn plain" href="{_jile_url(key)}">📋 {escape(shi)} के सभी जिले</a>
+    {_land_guide(key, "nk-btn plain")}
   </div>
 </section>
 
@@ -5755,6 +5853,10 @@ def _village_page(key: str, dslug: str, v: dict, villages: list) -> HTMLResponse
          f"भू-नक्शा के लिए {shi} के राजस्व विभाग का आधिकारिक पोर्टल देखें।"),
     ])
 
+    # /weather covers Uttar Pradesh only — no promise of it anywhere else.
+    weather_btn = (f'<a class="nk-btn plain" href="/weather">🌤️ {escape(dhi)} का मौसम</a>'
+                   if key == "uttar-pradesh" else "")
+
     body = f"""<h1 class="nk-title">{escape(name_hi)} का नक्शा</h1>
 <p class="nk-title-sub">{escape(name_en + " · ") if v["hi"] else ""}{escape(kind)} · {escape(dhi)} जिला, {escape(shi)} · सैटेलाइट व्यू</p>
 
@@ -5785,8 +5887,9 @@ def _village_page(key: str, dslug: str, v: dict, villages: list) -> HTMLResponse
       <div style="display:flex;flex-direction:column;gap:8px">
         <a class="nk-btn plain" href="{_d_url(key, dslug)}">🗺️ {escape(dhi)} का पूरा नक्शा</a>
         <a class="nk-btn plain" href="{_gaon_url(key, dslug)}">🌾 {escape(dhi)} के सभी गांव</a>
-        <a class="nk-btn plain" href="/weather">🌤️ {escape(dhi)} का मौसम</a>
-        <a class="nk-btn plain" href="/bhav">💰 आज का मंडी भाव</a>
+        {weather_btn}
+        <a class="nk-btn plain" href="{_district_bhav_link(key, dslug)[0]}">💰 आज का मंडी भाव</a>
+        {_land_guide(key, "nk-btn plain")}
       </div>
     </div>
   </div>
@@ -6134,7 +6237,7 @@ def _map_landing_page() -> HTMLResponse:
           .then(function(r) {{ return r.json(); }})
           .then(function(d) {{
             var state = (d.principalSubdivision || '').toLowerCase()
-              .replace(/\s+/g, '-').replace(/[^a-z-]/g, '');
+              .replace(/\\s+/g, '-').replace(/[^a-z-]/g, '');
             // Try direct state slug match
             var url = stateMap[state];
             if(url) {{

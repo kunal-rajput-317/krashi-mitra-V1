@@ -771,6 +771,32 @@ def _chk_ads_txt(db, detailed):
     return {"status": "ok", "detail": "ads.txt लाइव है और पब्लिशर ID सही है", "facts": facts}
 
 
+def _chk_msp(db, detailed):
+    """Is a crop's MSP block missing from its pages, or about to be?
+
+    services/msp.py stops showing a rate the day its season ends, which is
+    right, and silent, which was not: all kharif rates lapsed on 30 Sep 2026
+    and the block stayed off every paddy, maize, soybean and cotton page until
+    24 Dec. "warn", never "down" — one panel is missing, the pages are fine,
+    and monitor.yml mails on "down"."""
+    from backend.services import msp
+    p = msp.pending()
+    hi = lambda keys: ", ".join((msp.crop(k) or {}).get("hi", k) for k in keys)
+    n = len(msp.crop_keys())
+    facts = [["फसलें", str(n)]]
+    gone = p["expired"] + p["unverified"]
+    if p["ending"]:
+        facts.append(["अगली दर चाहिए", hi(p["ending"])])
+    if gone:
+        facts.append(["दर नहीं दिख रही", hi(gone)])
+        return {"status": "warn", "facts": facts,
+                "detail": f"{len(gone)} फसलों का MSP नहीं दिख रहा — सीजन की दर msp_rates.json में जोड़ें"}
+    if p["ending"]:
+        return {"status": "warn", "facts": facts,
+                "detail": f"{len(p['ending'])} फसलों का सीजन {msp.WARN_DAYS} दिन के अंदर खत्म — अगली दर जोड़ें"}
+    return {"status": "ok", "detail": f"{n} फसलों का चालू MSP दिख रहा है", "facts": facts}
+
+
 def _chk_naksha(db, detailed):
     """/naksha is server-rendered from one JSON + self-hosted district GeoJSON."""
     cfg = BASE_DIR / "backend" / "data" / "naksha_states.json"
@@ -889,6 +915,7 @@ _GROUPS = [
         ("mandi_history",  "भाव इतिहास",      "📈", _chk_mandi_history,  False),
         ("weather",        "मौसम",            "🌦️", _chk_weather,        False),
         ("seasonality",    "मौसमी रुझान",     "📅", _chk_seasonality,    False),
+        ("msp",            "MSP दरें",        "🏛️", _chk_msp,            False),
         ("gsc",            "Google री-इंडेक्स", "📡", _chk_gsc,          False),
     ]),
     ("features", "सुविधाएँ", "किसान जो पेज रोज़ खोलते हैं", [

@@ -269,6 +269,18 @@ def _gaon_entries() -> list:
     return out
 
 
+def _msp_entries() -> list:
+    """/msp and its crop pages. "monthly", because the rate itself is announced
+    once a season and only the mandi comparison beside it moves; lastmod is the
+    day the newest rate was announced. Lazy import, like its neighbours."""
+    try:
+        from backend.routes.msp import sitemap_urls
+        return [_entry(f"{SITE}{p}", when, "monthly", 0.8 if p == "/msp" else 0.7)
+                for p, when in sitemap_urls()]
+    except Exception:
+        return []
+
+
 def _news_entries() -> list:
     """Every auto-pilot news story that has its own page.
 
@@ -330,6 +342,8 @@ def _build() -> str:
                            (img,) if img else ()))
 
     urls.extend(_news_entries())
+
+    urls.extend(_msp_entries())
 
     for path_, priority, changefreq in HUBS:
         urls.append(_entry(f"{SITE}{path_}", "", changefreq, priority))

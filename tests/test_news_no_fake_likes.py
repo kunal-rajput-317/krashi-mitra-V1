@@ -57,3 +57,33 @@ def test_like_api_counts_only_real_rows(client):
     r = client.get("/api/news/km-auto-never-liked/social")
     assert r.status_code == 200
     assert r.json()["total_likes"] == 0
+
+
+def test_the_static_template_carries_no_typed_in_count():
+    """The page's own script fills these from the API. Until 24 Dec 2026 the
+    markup held 342 likes and 48 comments, which stood whenever that call failed."""
+    html = (REPO_ROOT / "frontend/krashi_news.html").read_text(encoding="utf-8")
+    counts = re.findall(r'<span (?:class|id)="(?:like|comment|reader-like)-count"[^>]*>(\d+)</span>', html)
+    assert counts and set(counts) == {"0"}, counts
+
+
+def test_stories_are_dated_not_called_todays():
+    """"आज ताज़ा" typed into a data file is true for one day. All 58 stories
+    carried one of these for months."""
+    text = (REPO_ROOT / "frontend/krashi_news_data.js").read_text(encoding="utf-8")
+    times = re.findall(r"\btime: '([^']*)'", text)
+    assert len(times) >= 50
+    wrong = [t for t in times if not re.fullmatch(r"[^\s\d]+ 20\d\d", t)]
+    assert not wrong, f"run tools/article_cards.py: {wrong[:5]}"
+
+
+def test_a_published_post_is_dated_by_when_it_went_out():
+    from backend.services.news_auto_service import post_date_label
+    # 20:00 UTC is already the next morning in India.
+    assert post_date_label({"published_at": "2026-10-01T20:00:00", "time": "आज ताज़ा"}) == "2 अक्टूबर 2026"
+    assert post_date_label({"time": "आज ताज़ा"}) == ""
+
+
+def test_the_hub_does_not_call_old_stories_todays(client):
+    html = client.get("/krashi_news").text
+    assert "आज ताज़ा" not in html

@@ -197,11 +197,45 @@ def _infra_check():
     outage this site has had was a quota outage, so the check runs whether or
     not anyone is looking; on a normal day it logs one line and sends nothing.
     """
+    _msp_reminder()
     try:
         from backend.services.infra_service import run_check
         return run_check()
     except Exception as e:
         logger.error(f"Infra check failed (non-fatal): {e}")
+        return None
+
+
+def _msp_reminder(today=None):
+    """Mail the owner, on Mondays only, while an MSP season has lapsed or is
+    about to with no next rate in msp_rates.json. New rates are a Cabinet
+    announcement twice a year and nothing publishes them as data, so a person
+    has to add them; this is what tells that person. Mondays rather than a
+    "sent already" flag because the process restarts on every deploy and would
+    forget the flag. Returns the subject it mailed, or None."""
+    try:
+        from datetime import date
+        from backend.services import msp
+        from backend.services.infra_service import _mail
+        today = today or date.today()
+        p = msp.pending(today)
+        gone = p["expired"] + p["unverified"]
+        if today.weekday() != 0 or not (gone or p["ending"]):
+            return None
+        hi = lambda keys: ", ".join((msp.crop(k) or {}).get("hi", k) for k in keys)
+        lines = []
+        if gone:
+            lines.append(f"इन फसलों का MSP साइट पर नहीं दिख रहा (सीजन खत्म): {hi(gone)}")
+        if p["ending"]:
+            lines.append(f"इनका सीजन {msp.WARN_DAYS} दिन के अंदर खत्म हो रहा है: {hi(p['ending'])}")
+        lines += ["", "नई दरें PIB की प्रेस विज्ञप्ति (CCEA) से लें और "
+                      "backend/data/msp_rates.json में नया सीजन जोड़ें।"]
+        subject = ("KrashiMitra: MSP की दरें पुरानी हो गईं" if gone
+                   else "KrashiMitra: MSP की अगली दरें जोड़नी हैं")
+        _mail(subject, "\n".join(lines))
+        return subject
+    except Exception as e:
+        logger.error(f"MSP reminder failed (non-fatal): {e}")
         return None
 
 

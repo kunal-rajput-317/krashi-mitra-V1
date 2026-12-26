@@ -1256,9 +1256,33 @@ def get_staged_posts() -> List[dict]:
     return data.get("staged_posts", [])
 
 
+_HI_MONTHS = ("जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून",
+              "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर")
+
+
+def post_date_label(post: dict) -> str:
+    """'5 अक्टूबर 2026', from the moment the post went out (stored in UTC,
+    shown in IST), or "" when that is unknown.
+
+    Posts are stored with time = "आज ताज़ा", written once when they are made.
+    Nothing ever moved it on, so with the auto-pilot paused on 2 Oct 2026 a
+    story from September still read as today's news in December."""
+    raw = str(post.get("published_at") or post.get("created_at") or "")
+    try:
+        d = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    d = d.astimezone(timezone(timedelta(hours=5, minutes=30)))
+    return f"{d.day} {_HI_MONTHS[d.month - 1]} {d.year}"
+
+
 def get_published_posts() -> List[dict]:
+    """Copies, each dated by when it was published. Edits go through
+    _load_data(), never through what this returns."""
     data = _load_data()
-    return data.get("published_posts", [])
+    return [{**p, "time": post_date_label(p)} for p in data.get("published_posts", [])]
 
 
 def _freeze_slug(post: dict) -> None:

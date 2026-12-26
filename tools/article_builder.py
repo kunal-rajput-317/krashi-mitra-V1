@@ -43,7 +43,7 @@ from urllib.parse import quote
 
 from article_advisory import (ADVISORY_MARK, advisory_html, find_doses,
                               needs_advisory, sweep as advisory_sweep)
-from article_cards import sweep as card_date_sweep
+from article_cards import sweep as card_date_sweep, sweep_news as news_date_sweep
 from article_scheme_notice import (SCHEME_MARK, is_scheme_article, page_is_scheme,
                                    scheme_notice_html, sweep as scheme_sweep)
 from article_journey import (restyle as journey_restyle,
@@ -1121,7 +1121,7 @@ def main() -> int:
 
         # Same story for the card dates: 36 cards are hand-written and no
         # rebuild reaches them, and theirs were the frozen "2 दिन पहले" ones.
-        dated = card_date_sweep(write=not args.check)
+        dated = card_date_sweep(write=not args.check) + news_date_sweep(write=not args.check)
         if dated:
             verb = "stale date on" if args.check else "date refreshed on"
             print(f"\ncards — {verb} {len(dated)}")

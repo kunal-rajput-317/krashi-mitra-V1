@@ -384,8 +384,8 @@ ARTICLE = {
     },
 
     "related": [
-        (f"{SITE}/articles/chhattisgarh-dhan-kharidi", "#0369a1", "🧾", "छत्तीसगढ़ · धान खरीदी",
-         "छत्तीसगढ़ धान खरीदी 2026-27 — एग्री स्टैक पंजीयन 31 अक्टूबर तक"),
+        (f"{SITE}/articles/bihar-jamabandi-dakhil-kharij", "#c2410c", "📜", "बिहार · ज़मीन",
+         "बिहार जमाबंदी कैसे देखें, गलती कैसे सुधरवाएँ"),
         (f"{SITE}/articles/up-dhan-kharid-panjikaran", "#0369a1", "🧾", "UP · धान खरीद",
          "UP धान खरीद पंजीकरण — MSP ₹2,441 पर धान बेचने की पूरी प्रक्रिया"),
         (f"{SITE}/articles/dhan-nami-mandi-rejection", "#0f766e", "💧", "धान · गुणवत्ता",

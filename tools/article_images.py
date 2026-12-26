@@ -514,11 +514,32 @@ IMAGES = {
     # photo from Iran because the guide prefers Indian subject matter.
     "tarbooz-ki-kheti": "Citrullus lanatus-2-mundagampady-yercaud-salem-India.jpg",
 
+    # ── दिसंबर 2026 — मेंथा की खेती ─────────────────────────────────────────
+    # A farmer in a mint (pudina) field in Assam (বিশ্বজিৎ বৈশ্য, CC BY-SA 4.0).
+    # The file page does not name the mint species, and the caption says so.
+    "mentha-ki-kheti": "Pudina cultivation in Assam.jpg",
+
+    # ── दिसंबर 2026 — खीरे की खेती ──────────────────────────────────────────
+    # Cucumbers on the vine on open ground (Piotrus, CC BY-SA 3.0); the file
+    # page records no place, and the caption says so. Do NOT swap in "Cucumber
+    # on the field - Baniapal Mainda jajpur": that photograph is a pumpkin.
+    "kheera-ki-kheti": "Cucumbers in ground - 02.JPG",
+
     # ── दिसंबर 2026 — ट्रैक्टर गाइड (no model, no brand in the copy) ─────────
     "tractor-kitne-hp-ka-le": "Tractor in North India 2017.jpg",
     "purana-tractor-kharidne-se-pehle-janch": "A Faulty Tractor in the Mechanical Workshop for Repair.jpg",
     "tractor-registration-rc-transfer": "Tractors Punjab.jpg",
     "tractor-servicing-dekhbhal": "Elderly farmer repairing vintage tractor inside a rural workshop.jpg",
+    # Moong hero: a mung bean field (Shanmugamp7, CC BY-SA 3.0); the file page
+    # gives no place or season, so the caption names none.
+    "garmi-ki-moong-ki-kheti": "Mung bean field.jpg",
+    "up-khatauni-kaise-dekhe": "Farmland in Allahabad,India.jpg",
+    "bihar-jamabandi-dakhil-kharij": "A wheat field in Naukatola village, Bihar, photographed in February 2026..jpg",
+    "rajasthan-apna-khata-jamabandi": "Agriculture Rajasthan India - 2009 Mustard crop.jpg",
+
+    # A sunflower crop in bloom near Basur, Karnataka, July 2009
+    # (T. R. Shankar Raman, CC BY-SA 4.0). Viewed before use.
+    "surajmukhi-ki-kheti": "A field of sunflowers.jpg",
 }
 
 # In-body illustrations on the hand-written articles.

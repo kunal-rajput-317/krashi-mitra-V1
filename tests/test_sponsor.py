@@ -33,7 +33,9 @@ import pytest
 
 from backend.services import mediakit, sponsors
 
-TODAY = date(2026, 9, 18)
+# The real date: pages opened through `client` check expiry against it, so a
+# fixed day here made the test sponsor expire on 17 Nov 2026.
+TODAY = date.today()
 PAST = (TODAY - timedelta(days=1)).isoformat()
 FUTURE = (TODAY + timedelta(days=60)).isoformat()
 

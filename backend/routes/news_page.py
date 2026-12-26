@@ -1919,7 +1919,7 @@ def _generate_article_card_html(item: dict, live_likes: int, live_comments: int)
     excerpt = escape(item.get("excerpt") or "")
     category = escape(item.get("category") or "all")
     cat_label = escape(item.get("catLabel") or "समाचार")
-    time_str = escape(item.get("time") or "आज ताज़ा")
+    time_str = escape(item.get("time") or "कृषि न्यूज़")
     read_time = escape(item.get("readTime") or "3 मिनट")
     img_url = escape(_safe_image(item))
 
@@ -2126,7 +2126,7 @@ def krashi_news_hub(request: Request):
     for idx, s in enumerate(grid_stories[:4], 1):
         t_title = escape(s.get("title") or "")
         t_id = escape(s.get("id") or "")
-        t_time = escape(s.get("time") or "आज")
+        t_time = escape(s.get("time") or "")
         t_click = f"openStoryReader('{t_id}'); return false;"
         trending_items_html += f"""
 <a href="#" class="trending-item" onclick="{t_click}">
@@ -2162,7 +2162,10 @@ def krashi_news_hub(request: Request):
     }
     ld_json = _script_json(schema_org)
 
-    now_hi = datetime.now().strftime("%d %B %Y")
+    # Dated by the newest story, never by the clock: this line used to read
+    # "आज ताज़ा · <today>" over stories that were weeks old.
+    newest = next((s.get("time") for s in all_stories if s.get("time")), "")
+    news_date = f"ताज़ी पोस्ट: {escape(newest)} · " if newest else ""
 
     body_html = f"""
 <div class="page-container">
@@ -2172,7 +2175,7 @@ def krashi_news_hub(request: Request):
       <h1 class="news-page-title">📰 कृषि समाचार</h1>
       <span class="news-count-pill" id="news-count-badge">{len(all_stories)}+ खबरें</span>
     </div>
-    <div class="news-page-date">आज ताज़ा · {now_hi} · KrashiMitra Auto-Pilot &amp; Editorial</div>
+    <div class="news-page-date">{news_date}KrashiMitra Auto-Pilot &amp; Editorial</div>
   </div>
 
   <!-- Editorial Spotlight (Top 3 Recent Posts Slider & Trending) -->

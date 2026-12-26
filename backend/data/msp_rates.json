@@ -1,110 +1,396 @@
 {
-  "_note": "Minimum Support Price (न्यूनतम समर्थन मूल्य) per crop, ₹/quintal — the same unit Agmarknet reports modal_price in, so the two compare directly with no conversion. Updated TWICE A YEAR (Kharif ~June, Rabi ~October) by CACP/Cabinet; this file is the single source of truth and is read live by mtime, so a correction needs no deploy. TWO SAFETY RULES ARE ENFORCED IN CODE, not by discipline: (1) a crop renders ONLY when verified:true — an unconfirmed number stays invisible instead of misleading a farmer into selling below MSP; (2) a season stops rendering after its valid_until date, so a stale MSP can never quietly outlive its marketing season. Matching is EXACT on the aliases list (normalised lowercase), never keyword-fuzzy: a keyword match would put wheat's MSP on 'Wheat Atta' and mustard's on 'Mustard Oil'. Basmati paddy is deliberately absent — it is not procured at MSP. Sugarcane is absent too: it has an FRP, not an MSP, and mislabelling the two is exactly the kind of error this file exists to avoid.",
-  "_verify_before_deploy": "Rabi RMS 2026-27 barley/gram/masur/safflower ship as verified:false because their exact announced figures were not confirmable here. Paste the CACP number, flip verified to true, and the block lights up on every page for that crop.",
-  "source_label": "CACP / कृषि एवं किसान कल्याण मंत्रालय, भारत सरकार",
-  "source_url": "https://cacp.dacnet.nic.in/",
-
+  "_note": "Minimum Support Price (न्यूनतम समर्थन मूल्य) per crop, ₹/quintal — the unit Agmarknet reports modal_price in, so the two compare with no conversion. Single source of truth, read live by mtime: a correction needs no code change. HOW TO UPDATE (twice a year: kharif in May/June, rabi in Sept/Oct, copra in December, jute in February): add ONE season to `seasons` and ONE number to each crop's `rates`. Never overwrite the old number: it is the history on /msp and the rate that is still being paid until the new season opens. The switch happens by itself on valid_from. SAFETY RULES, ENFORCED IN services/msp.py: (1) a season with no source_url (its PIB release) never renders; (2) a season stops being 'current' after valid_until, so a stale MSP cannot outlive its season; (3) an announced season is shown only as 'अगले सीजन' until valid_from. Matching is EXACT on aliases, never fuzzy: a keyword match would put wheat's MSP on 'Wheat Atta'. Basmati is absent on purpose (not procured at MSP), and so is sugarcane (FRP/SAP, see ganna_sap.json).",
+  "_fields": "feed = the crop's name in the Agmarknet feed (its /bhav page). cost = A2+FL cost of production printed in the same release. variants = a second grade with its own rate. rate_for = which grade `rates` is for. compare:false = the MSP is for one grade the feed does not separate, so no 'above/below MSP' line. page = an article that already answers this crop's MSP question, so /msp/{crop} sends the reader there.",
+  "source_label": "PIB, भारत सरकार (CCEA का फ़ैसला)",
+  "source_url": "https://www.pib.gov.in/",
   "seasons": {
+    "kharif-2022-23": {
+      "group": "kharif",
+      "label": "खरीफ विपणन सीजन 2022-23",
+      "short": "खरीफ 2022-23",
+      "year": "2022-23",
+      "valid_from": "2022-10-01",
+      "valid_until": "2023-09-30",
+      "announced": "",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=1930443"
+    },
+    "kharif-2023-24": {
+      "group": "kharif",
+      "label": "खरीफ विपणन सीजन 2023-24",
+      "short": "खरीफ 2023-24",
+      "year": "2023-24",
+      "valid_from": "2023-10-01",
+      "valid_until": "2024-09-30",
+      "announced": "",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=1930443"
+    },
+    "kharif-2024-25": {
+      "group": "kharif",
+      "label": "खरीफ विपणन सीजन 2024-25",
+      "short": "खरीफ 2024-25",
+      "year": "2024-25",
+      "valid_from": "2024-10-01",
+      "valid_until": "2025-09-30",
+      "announced": "",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2026697"
+    },
     "kharif-2025-26": {
+      "group": "kharif",
       "label": "खरीफ विपणन सीजन 2025-26",
       "short": "खरीफ 2025-26",
-      "valid_until": "2026-09-30"
+      "year": "2025-26",
+      "valid_from": "2025-10-01",
+      "valid_until": "2026-09-30",
+      "announced": "",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2260617"
+    },
+    "kharif-2026-27": {
+      "group": "kharif",
+      "label": "खरीफ विपणन सीजन 2026-27",
+      "short": "खरीफ 2026-27",
+      "year": "2026-27",
+      "valid_from": "2026-10-01",
+      "valid_until": "2027-09-30",
+      "announced": "2026-05-13",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2260617"
+    },
+    "rabi-2023-24": {
+      "group": "rabi",
+      "label": "रबी विपणन सीजन 2023-24",
+      "short": "रबी 2023-24",
+      "year": "2023-24",
+      "valid_from": "2023-04-01",
+      "valid_until": "2024-03-31",
+      "announced": "",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=1968729"
+    },
+    "rabi-2024-25": {
+      "group": "rabi",
+      "label": "रबी विपणन सीजन 2024-25",
+      "short": "रबी 2024-25",
+      "year": "2024-25",
+      "valid_from": "2024-04-01",
+      "valid_until": "2025-03-31",
+      "announced": "",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=1968729"
+    },
+    "rabi-2025-26": {
+      "group": "rabi",
+      "label": "रबी विपणन सीजन 2025-26",
+      "short": "रबी 2025-26",
+      "year": "2025-26",
+      "valid_from": "2025-04-01",
+      "valid_until": "2026-03-31",
+      "announced": "",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2065310"
     },
     "rabi-2026-27": {
-      "label": "रबी विपणन सीजन (RMS) 2026-27",
+      "group": "rabi",
+      "label": "रबी विपणन सीजन 2026-27",
       "short": "रबी 2026-27",
-      "valid_until": "2027-03-31"
+      "year": "2026-27",
+      "valid_from": "2026-04-01",
+      "valid_until": "2027-03-31",
+      "announced": "2025-10-01",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2173566"
+    },
+    "rabi-2027-28": {
+      "group": "rabi",
+      "label": "रबी विपणन सीजन 2027-28",
+      "short": "रबी 2027-28",
+      "year": "2027-28",
+      "valid_from": "2027-04-01",
+      "valid_until": "2028-03-31",
+      "announced": "2026-09-30",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316941"
+    },
+    "copra-2025": {
+      "group": "other",
+      "label": "खोपरा सीजन 2025",
+      "short": "सीजन 2025",
+      "year": "2025",
+      "valid_from": "2025-01-01",
+      "valid_until": "2025-12-31",
+      "announced": "",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2202999"
+    },
+    "copra-2026": {
+      "group": "other",
+      "label": "खोपरा सीजन 2026",
+      "short": "सीजन 2026",
+      "year": "2026",
+      "valid_from": "2026-01-01",
+      "valid_until": "2026-12-31",
+      "announced": "2025-12-12",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2202999"
+    },
+    "copra-2027": {
+      "group": "other",
+      "label": "खोपरा सीजन 2027",
+      "short": "सीजन 2027",
+      "year": "2027",
+      "valid_from": "2027-01-01",
+      "valid_until": "2027-12-31",
+      "announced": "2026-12-09",
+      "source_url": "https://www.pib.gov.in/FactsheetDetails.aspx?id=151275"
+    },
+    "jute-2025-26": {
+      "group": "other",
+      "label": "जूट विपणन सीजन 2025-26",
+      "short": "सीजन 2025-26",
+      "year": "2025-26",
+      "valid_from": "2025-07-01",
+      "valid_until": "2026-06-30",
+      "announced": "",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2232109"
+    },
+    "jute-2026-27": {
+      "group": "other",
+      "label": "जूट विपणन सीजन 2026-27",
+      "short": "सीजन 2026-27",
+      "year": "2026-27",
+      "valid_from": "2026-07-01",
+      "valid_until": "2027-06-30",
+      "announced": "2026-02-24",
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2232109"
     }
   },
-
   "crops": {
     "wheat": {
-      "hi": "गेहूं", "msp": 2585, "season": "rabi-2026-27", "verified": true,
+      "hi": "गेहूं",
+      "en": "Wheat",
+      "group": "rabi",
+      "feed": "Wheat",
+      "rates": {"rabi-2023-24": 2125, "rabi-2024-25": 2275, "rabi-2025-26": 2425, "rabi-2026-27": 2585, "rabi-2027-28": 2610},
+      "cost": {"rabi-2026-27": 1239, "rabi-2027-28": 1264},
       "aliases": ["wheat"]
     },
     "mustard": {
-      "hi": "सरसों", "msp": 6200, "season": "rabi-2026-27", "verified": true,
-      "aliases": ["mustard", "rape seed", "rapeseed", "mustard seed", "sarson",
-                  "rapeseed & mustard", "rape seed & mustard"]
-    },
-    "barley": {
-      "hi": "जौ", "msp": 0, "season": "rabi-2026-27", "verified": false,
-      "aliases": ["barley", "barley (jau)", "jau"]
+      "hi": "सरसों",
+      "en": "Mustard",
+      "group": "rabi",
+      "feed": "Mustard",
+      "rates": {"rabi-2023-24": 5450, "rabi-2024-25": 5650, "rabi-2025-26": 5950, "rabi-2026-27": 6200, "rabi-2027-28": 6613},
+      "cost": {"rabi-2026-27": 3210, "rabi-2027-28": 3367},
+      "aliases": ["mustard", "rape seed", "rapeseed", "mustard seed", "sarson", "rapeseed & mustard", "rape seed & mustard"]
     },
     "gram": {
-      "hi": "चना", "msp": 0, "season": "rabi-2026-27", "verified": false,
-      "aliases": ["bengal gram(gram)(whole)", "bengal gram", "gram", "chana"]
+      "hi": "चना",
+      "en": "Gram (Chana)",
+      "group": "rabi",
+      "feed": "Bengal Gram(Gram)(Whole)",
+      "rates": {"rabi-2023-24": 5335, "rabi-2024-25": 5440, "rabi-2025-26": 5650, "rabi-2026-27": 5875, "rabi-2027-28": 5958},
+      "cost": {"rabi-2026-27": 3699, "rabi-2027-28": 3751},
+      "aliases": ["bengal gram(gram)(whole)", "bengal gram(gram)", "bengal gram", "gram", "chana"]
     },
     "masur": {
-      "hi": "मसूर", "msp": 0, "season": "rabi-2026-27", "verified": false,
-      "aliases": ["lentil(masur)(whole)", "lentil", "masur", "masoor"]
+      "hi": "मसूर",
+      "en": "Lentil (Masur)",
+      "group": "rabi",
+      "feed": "Lentil(Masur)(Whole)",
+      "rates": {"rabi-2023-24": 6000, "rabi-2024-25": 6425, "rabi-2025-26": 6700, "rabi-2026-27": 7000, "rabi-2027-28": 7390},
+      "cost": {"rabi-2026-27": 3705, "rabi-2027-28": 3854},
+      "aliases": ["lentil(masur)(whole)", "lentil(masur)", "lentil", "masur", "masoor"]
+    },
+    "barley": {
+      "hi": "जौ",
+      "en": "Barley",
+      "group": "rabi",
+      "feed": "Barley(Jau)",
+      "rates": {"rabi-2023-24": 1735, "rabi-2024-25": 1850, "rabi-2025-26": 1980, "rabi-2026-27": 2150, "rabi-2027-28": 2286},
+      "cost": {"rabi-2026-27": 1361, "rabi-2027-28": 1447},
+      "aliases": ["barley", "barley(jau)", "jau"]
     },
     "safflower": {
-      "hi": "कुसुम", "msp": 0, "season": "rabi-2026-27", "verified": false,
+      "hi": "कुसुम",
+      "en": "Safflower",
+      "group": "rabi",
+      "feed": "Safflower",
+      "rates": {"rabi-2023-24": 5650, "rabi-2024-25": 5800, "rabi-2025-26": 5940, "rabi-2026-27": 6540, "rabi-2027-28": 7215},
+      "cost": {"rabi-2026-27": 4360, "rabi-2027-28": 4810},
       "aliases": ["safflower", "safflower seed"]
     },
-
     "paddy": {
-      "hi": "धान", "msp": 2369, "season": "kharif-2025-26", "verified": true,
-      "note": "ग्रेड-A धान का MSP ₹2,389/क्विंटल है।",
-      "aliases": ["paddy(common)", "paddy", "dhan", "paddy common"]
+      "hi": "धान",
+      "en": "Paddy",
+      "group": "kharif",
+      "feed": "Paddy(Common)",
+      "page": "/articles/dhan-msp-sarkari-rate-2026-27",
+      "rates": {"kharif-2022-23": 2040, "kharif-2023-24": 2183, "kharif-2024-25": 2300, "kharif-2025-26": 2369, "kharif-2026-27": 2441},
+      "cost": {"kharif-2026-27": 1627},
+      "aliases": ["paddy(common)", "paddy(dhan)(common)", "paddy(dhan)", "paddy", "dhan", "paddy common"],
+      "variants": {
+        "grade-a": {
+          "hi": "धान (ग्रेड A)",
+          "feed": "Paddy(Fine/Superfine/Grade A)",
+          "rates": {"kharif-2022-23": 2060, "kharif-2023-24": 2203, "kharif-2024-25": 2320, "kharif-2025-26": 2389, "kharif-2026-27": 2461},
+          "aliases": ["paddy(fine/superfine/grade a)", "paddy(grade a)"]
+        }
+      }
     },
     "maize": {
-      "hi": "मक्का", "msp": 2400, "season": "kharif-2025-26", "verified": true,
+      "hi": "मक्का",
+      "en": "Maize",
+      "group": "kharif",
+      "feed": "Maize",
+      "rates": {"kharif-2022-23": 1962, "kharif-2023-24": 2090, "kharif-2024-25": 2225, "kharif-2025-26": 2400, "kharif-2026-27": 2410},
+      "cost": {"kharif-2026-27": 1544},
       "aliases": ["maize", "corn"]
     },
     "bajra": {
-      "hi": "बाजरा", "msp": 2775, "season": "kharif-2025-26", "verified": true,
+      "hi": "बाजरा",
+      "en": "Bajra",
+      "group": "kharif",
+      "feed": "Bajra(Pearl Millet/Cumbu)",
+      "rates": {"kharif-2022-23": 2350, "kharif-2023-24": 2500, "kharif-2024-25": 2625, "kharif-2025-26": 2775, "kharif-2026-27": 2900},
+      "cost": {"kharif-2026-27": 1858},
       "aliases": ["bajra(pearl millet/cumbu)", "bajra", "pearl millet"]
     },
     "jowar": {
-      "hi": "ज्वार", "msp": 3699, "season": "kharif-2025-26", "verified": true,
-      "note": "मालदंडी ज्वार का MSP ₹3,749/क्विंटल है।",
-      "aliases": ["jowar(sorghum)", "jowar", "sorghum"]
+      "hi": "ज्वार",
+      "en": "Jowar",
+      "group": "kharif",
+      "feed": "Jowar(Sorghum)",
+      "rates": {"kharif-2022-23": 2970, "kharif-2023-24": 3180, "kharif-2024-25": 3371, "kharif-2025-26": 3699, "kharif-2026-27": 4023},
+      "cost": {"kharif-2026-27": 2682},
+      "aliases": ["jowar(sorghum)", "jowar", "sorghum"],
+      "variants": {
+        "maldandi": {
+          "hi": "ज्वार (मालदंडी)",
+          "feed": "",
+          "rates": {"kharif-2022-23": 2990, "kharif-2023-24": 3225, "kharif-2024-25": 3421, "kharif-2025-26": 3749, "kharif-2026-27": 4073},
+          "aliases": []
+        }
+      }
     },
     "ragi": {
-      "hi": "रागी", "msp": 4886, "season": "kharif-2025-26", "verified": true,
-      "aliases": ["ragi (finger millet)", "ragi", "finger millet", "mandua"]
+      "hi": "रागी",
+      "en": "Ragi",
+      "group": "kharif",
+      "feed": "Ragi(Finger Millet)",
+      "rates": {"kharif-2022-23": 3578, "kharif-2023-24": 3846, "kharif-2024-25": 4290, "kharif-2025-26": 4886, "kharif-2026-27": 5205},
+      "cost": {"kharif-2026-27": 3470},
+      "aliases": ["ragi(finger millet)", "ragi", "finger millet", "mandua"]
     },
     "tur": {
-      "hi": "अरहर", "msp": 8000, "season": "kharif-2025-26", "verified": true,
-      "aliases": ["arhar (tur/red gram)(whole)", "red gram/arhar/tur(whole)",
-                  "arhar", "tur", "red gram"]
+      "hi": "अरहर",
+      "en": "Tur / Arhar",
+      "group": "kharif",
+      "feed": "Red gram/Arhar/Tur(whole)",
+      "rates": {"kharif-2022-23": 6600, "kharif-2023-24": 7000, "kharif-2024-25": 7550, "kharif-2025-26": 8000, "kharif-2026-27": 8450},
+      "cost": {"kharif-2026-27": 5496},
+      "aliases": ["red gram/arhar/tur(whole)", "arhar(tur/red gram)(whole)", "arhar/tur(whole)", "arhar(whole)", "arhar", "tur", "red gram"]
     },
     "moong": {
-      "hi": "मूंग", "msp": 8768, "season": "kharif-2025-26", "verified": true,
-      "aliases": ["green gram (moong)(whole)", "green gram(moong)(whole)",
-                  "green gram", "moong"]
+      "hi": "मूंग",
+      "en": "Moong",
+      "group": "kharif",
+      "feed": "Green Gram(Moong)(Whole)",
+      "rates": {"kharif-2022-23": 7755, "kharif-2023-24": 8558, "kharif-2024-25": 8682, "kharif-2025-26": 8768, "kharif-2026-27": 8780},
+      "cost": {"kharif-2026-27": 5438},
+      "aliases": ["green gram(moong)(whole)", "green gram(moong)", "green gram", "moong"]
     },
     "urad": {
-      "hi": "उड़द", "msp": 7800, "season": "kharif-2025-26", "verified": true,
-      "aliases": ["black gram (urd beans)(whole)", "black gram(urd beans)(whole)",
-                  "black gram", "urad", "urd"]
+      "hi": "उड़द",
+      "en": "Urad",
+      "group": "kharif",
+      "feed": "Black Gram(Urd Beans)(Whole)",
+      "rates": {"kharif-2022-23": 6600, "kharif-2023-24": 6950, "kharif-2024-25": 7400, "kharif-2025-26": 7800, "kharif-2026-27": 8200},
+      "cost": {"kharif-2026-27": 5418},
+      "aliases": ["black gram(urd beans)(whole)", "black gram(urd beans)", "black gram", "urad", "urd"]
     },
     "groundnut": {
-      "hi": "मूंगफली", "msp": 7263, "season": "kharif-2025-26", "verified": true,
+      "hi": "मूंगफली",
+      "en": "Groundnut",
+      "group": "kharif",
+      "feed": "Groundnut",
+      "rates": {"kharif-2022-23": 5850, "kharif-2023-24": 6377, "kharif-2024-25": 6783, "kharif-2025-26": 7263, "kharif-2026-27": 7517},
+      "cost": {"kharif-2026-27": 5011},
       "aliases": ["groundnut", "groundnut pods(raw)"]
     },
     "soybean": {
-      "hi": "सोयाबीन", "msp": 5328, "season": "kharif-2025-26", "verified": true,
+      "hi": "सोयाबीन",
+      "en": "Soybean",
+      "group": "kharif",
+      "feed": "Soyabean",
+      "rates": {"kharif-2022-23": 4300, "kharif-2023-24": 4600, "kharif-2024-25": 4892, "kharif-2025-26": 5328, "kharif-2026-27": 5708},
+      "cost": {"kharif-2026-27": 3805},
       "aliases": ["soyabean", "soybean", "soyabean(yellow)"]
     },
     "sunflower": {
-      "hi": "सूरजमुखी", "msp": 7721, "season": "kharif-2025-26", "verified": true,
-      "aliases": ["sunflower", "sunflower seed"]
+      "hi": "सूरजमुखी",
+      "en": "Sunflower Seed",
+      "group": "kharif",
+      "feed": "Sunflower/Sunflower Seed",
+      "rates": {"kharif-2022-23": 6400, "kharif-2023-24": 6760, "kharif-2024-25": 7280, "kharif-2025-26": 7721, "kharif-2026-27": 8343},
+      "cost": {"kharif-2026-27": 5562},
+      "aliases": ["sunflower/sunflower seed", "sunflower", "sunflower seed"]
     },
     "sesamum": {
-      "hi": "तिल", "msp": 9846, "season": "kharif-2025-26", "verified": true,
+      "hi": "तिल",
+      "en": "Sesamum (Til)",
+      "group": "kharif",
+      "feed": "Sesamum(Sesame,Gingelly,Til)",
+      "rates": {"kharif-2022-23": 7830, "kharif-2023-24": 8635, "kharif-2024-25": 9267, "kharif-2025-26": 9846, "kharif-2026-27": 10346},
+      "cost": {"kharif-2026-27": 6897},
       "aliases": ["sesamum(sesame,gingelly,til)", "sesamum", "til", "sesame"]
     },
     "niger": {
-      "hi": "रामतिल", "msp": 9537, "season": "kharif-2025-26", "verified": true,
-      "aliases": ["niger seed (ramtil)", "niger seed", "nigerseed", "ramtil"]
+      "hi": "रामतिल",
+      "en": "Nigerseed",
+      "group": "kharif",
+      "feed": "Niger Seed(Ramtil)",
+      "rates": {"kharif-2022-23": 7287, "kharif-2023-24": 7734, "kharif-2024-25": 8717, "kharif-2025-26": 9537, "kharif-2026-27": 10052},
+      "cost": {"kharif-2026-27": 6701},
+      "aliases": ["niger seed(ramtil)", "niger seed", "nigerseed", "ramtil"]
     },
     "cotton": {
-      "hi": "कपास", "msp": 7710, "season": "kharif-2025-26", "verified": true,
-      "note": "यह मध्यम रेशा (medium staple) कपास का MSP है; लंबा रेशा ₹8,110/क्विंटल।",
-      "aliases": ["cotton", "kapas"]
+      "hi": "कपास",
+      "en": "Cotton",
+      "group": "kharif",
+      "feed": "Cotton",
+      "rate_for": "मध्यम रेशे वाली कपास (medium staple)",
+      "rates": {"kharif-2022-23": 6080, "kharif-2023-24": 6620, "kharif-2024-25": 7121, "kharif-2025-26": 7710, "kharif-2026-27": 8267},
+      "cost": {"kharif-2026-27": 5511},
+      "aliases": ["cotton", "kapas"],
+      "variants": {
+        "long": {
+          "hi": "कपास (लंबा रेशा)",
+          "feed": "",
+          "rates": {"kharif-2022-23": 6380, "kharif-2023-24": 7020, "kharif-2024-25": 7521, "kharif-2025-26": 8110, "kharif-2026-27": 8667},
+          "aliases": [],
+          "obl": "लंबे रेशे वाली कपास"
+        }
+      }
+    },
+    "copra": {
+      "hi": "खोपरा",
+      "en": "Copra",
+      "group": "other",
+      "feed": "Copra",
+      "rate_for": "मिलिंग खोपरे (milling copra)",
+      "compare": false,
+      "rates": {"copra-2025": 11582, "copra-2026": 12027, "copra-2027": 12428},
+      "aliases": ["copra"],
+      "variants": {
+        "ball": {
+          "hi": "गोला खोपरा (ball copra)",
+          "feed": "",
+          "rates": {"copra-2025": 12100, "copra-2026": 12500, "copra-2027": 12917},
+          "aliases": [],
+          "obl": "गोला खोपरे (ball copra)"
+        }
+      }
+    },
+    "jute": {
+      "hi": "जूट",
+      "en": "Raw Jute",
+      "group": "other",
+      "feed": "Jute",
+      "rate_for": "TD-3 श्रेणी के कच्चे जूट",
+      "compare": false,
+      "rates": {"jute-2025-26": 5650, "jute-2026-27": 5925},
+      "aliases": ["jute"]
     }
   }
 }

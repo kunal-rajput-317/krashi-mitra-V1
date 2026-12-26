@@ -223,6 +223,7 @@
 /articles/bhindi-ki-kheti.html   /articles/bhindi-ki-kheti   301!
 /articles/bhindi-pila-mozek.html   /articles/bhindi-pila-mozek   301!
 /articles/bihar-dhan-adhiprapti.html   /articles/bihar-dhan-adhiprapti   301!
+/articles/bihar-jamabandi-dakhil-kharij.html   /articles/bihar-jamabandi-dakhil-kharij   301!
 /articles/chana-fali-chhedak-illi.html   /articles/chana-fali-chhedak-illi   301!
 /articles/chana-ki-kheti.html   /articles/chana-ki-kheti   301!
 /articles/chana-unnat-kheti.html   /articles/chana-unnat-kheti   301!
@@ -264,6 +265,7 @@
 /articles/ganna-rog.html   /articles/ganna-rog   301!
 /articles/ganna-satta-parchi-up.html   /articles/ganna-satta-parchi-up   301!
 /articles/garlic-farming-guide.html   /articles/garlic-farming-guide   301!
+/articles/garmi-ki-moong-ki-kheti.html   /articles/garmi-ki-moong-ki-kheti   301!
 /articles/gehun-deemak-niyantran.html   /articles/gehun-deemak-niyantran   301!
 /articles/gehun-gulli-danda.html   /articles/gehun-gulli-danda   301!
 /articles/gehun-me-khad-kab-kitni.html   /articles/gehun-me-khad-kab-kitni   301!
@@ -297,6 +299,7 @@
 /articles/kela-mumbai-mandi-ganesh.html   /articles/kela-mumbai-mandi-ganesh   301!
 /articles/kela-panama-wilt.html   /articles/kela-panama-wilt   301!
 /articles/kharpatwarnashi-guide.html   /articles/kharpatwarnashi-guide   301!
+/articles/kheera-ki-kheti.html   /articles/kheera-ki-kheti   301!
 /articles/khet-me-chuha-niyantran.html   /articles/khet-me-chuha-niyantran   301!
 /articles/kinnow-ki-kheti.html   /articles/kinnow-ki-kheti   301!
 /articles/kisan-credit-card.html   /articles/kisan-credit-card   301!
@@ -328,6 +331,7 @@
 /articles/masoor-me-khad-kab-kitni.html   /articles/masoor-me-khad-kab-kitni   301!
 /articles/matar-ki-kheti.html   /articles/matar-ki-kheti   301!
 /articles/mausam-guide.html   /articles/mausam-guide   301!
+/articles/mentha-ki-kheti.html   /articles/mentha-ki-kheti   301!
 /articles/methi-ki-kheti.html   /articles/methi-ki-kheti   301!
 /articles/mirch-kala-thrips.html   /articles/mirch-kala-thrips   301!
 /articles/mitti-jaanch-soil-health-card.html   /articles/mitti-jaanch-soil-health-card   301!
@@ -387,6 +391,7 @@
 /articles/ragi-guide-karnataka.html   /articles/ragi-guide-karnataka   301!
 /articles/ragi-kheti-tamil-nadu.html   /articles/ragi-kheti-tamil-nadu   301!
 /articles/raitha-siri-karnataka.html   /articles/raitha-siri-karnataka   301!
+/articles/rajasthan-apna-khata-jamabandi.html   /articles/rajasthan-apna-khata-jamabandi   301!
 /articles/sabji-packing-grading-mumbai.html   /articles/sabji-packing-grading-mumbai   301!
 /articles/sagaun-teak-ki-kheti.html   /articles/sagaun-teak-ki-kheti   301!
 /articles/sahjan-munga-ki-kheti.html   /articles/sahjan-munga-ki-kheti   301!
@@ -409,6 +414,7 @@
 /articles/ssp-khad-guide.html   /articles/ssp-khad-guide   301!
 /articles/strawberry-ki-kheti.html   /articles/strawberry-ki-kheti   301!
 /articles/sulphur-gandhak-ki-kami.html   /articles/sulphur-gandhak-ki-kami   301!
+/articles/surajmukhi-ki-kheti.html   /articles/surajmukhi-ki-kheti   301!
 /articles/tamatar-ki-kheti.html   /articles/tamatar-ki-kheti   301!
 /articles/tamil-nadu-krishi-guide.html   /articles/tamil-nadu-krishi-guide   301!
 /articles/tamil-nadu-uttar-poorvi-mansoon.html   /articles/tamil-nadu-uttar-poorvi-mansoon   301!
@@ -426,6 +432,7 @@
 /articles/up-dhan-kharid-panjikaran.html   /articles/up-dhan-kharid-panjikaran   301!
 /articles/up-ganna-mulya-2026-27.html   /articles/up-ganna-mulya-2026-27   301!
 /articles/up-gehun-kharid-panjikaran.html   /articles/up-gehun-kharid-panjikaran   301!
+/articles/up-khatauni-kaise-dekhe.html   /articles/up-khatauni-kaise-dekhe   301!
 /articles/urea-ammonium-sulphate-can-tulna.html   /articles/urea-ammonium-sulphate-can-tulna   301!
 /articles/urea-bori-rate-subsidy.html   /articles/urea-bori-rate-subsidy   301!
 /articles/urea-chhidkav-ghol-matra.html   /articles/urea-chhidkav-ghol-matra   301!
@@ -546,6 +553,10 @@
 # registers that route above its /ganna/{slug} catch-all, so it resolves there.
 /ganna      https://krashimitra.in/ganna         200
 /ganna/*    https://krashimitra.in/ganna/:splat  200
+
+# MSP pages (backend/routes/msp.py): the list and one page per crop.
+/msp      https://krashimitra.in/msp         200
+/msp/*    https://krashimitra.in/msp/:splat  200
 
 # The नक्शा cluster is server-rendered (backend/routes/naksha.py), like /bhav —
 # there are no per-state HTML files any more. One rule covers all 36 states and

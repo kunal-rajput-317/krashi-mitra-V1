@@ -7,7 +7,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'उत्तर प्रदेश, महाराष्ट्र व हरियाणा में गन्ने की नई खरीद दर, रिकवरी दर और चीनी मिलों द्वारा 14 दिनों में अनिवार्य भुगतान के नवीनतम सरकारी दिशा-निर्देश।',
     category: 'mandi',
     catLabel: 'मंडी बुलेटिन',
-    time: 'आज ताज़ा',
+    time: 'जुलाई 2026',
     readTime: '4 मिनट',
     image: 'images/articles/ganna-pricing-analytics-up-card.webp',
     link: 'articles/ganna-pricing-analytics-up'
@@ -16,10 +16,10 @@ window.KRASHI_NEWS_ARTICLES = [
     id: 'news-46',
     slug: 'gehun-me-khad-kab-kitni',
     title: 'गेहूं में खाद कब और कितनी डालें? बुवाई से बाली तक',
-    excerpt: 'सिंचित गेहूं में एक एकड़ पर 1 बोरी DAP, 85 किलो यूरिया और 27 किलो पोटाश। DAP व पोटाश बुवाई के दिन, यूरिया तीन किश्तों में — पूरा कैलेंडर।',
+    excerpt: 'गेहूं में DAP और पोटाश बुवाई के दिन, यूरिया तीन किश्तों में। कितनी डालनी है, यह मृदा स्वास्थ्य कार्ड से कैसे निकालें — पूरा कैलेंडर।',
     category: 'khad',
     catLabel: 'उर्वरक सलाह',
-    time: 'आज ताज़ा',
+    time: 'सितंबर 2026',
     readTime: '7 मिनट',
     image: 'images/articles/gehun-me-khad-kab-kitni-card.webp',
     link: 'articles/gehun-me-khad-kab-kitni'
@@ -31,7 +31,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'सिंचित सरसों में एक एकड़ में 2 किलो बीज, और खाद के साथ गंधक क्यों ज़रूरी। दो सिंचाई का समय, किस्मों का चुनाव और पूरा बुवाई कैलेंडर।',
     category: 'crop',
     catLabel: 'रबी बुवाई',
-    time: 'आज ताज़ा',
+    time: 'सितंबर 2026',
     readTime: '7 मिनट',
     image: 'images/articles/sarson-ki-unnat-kheti-card.webp',
     link: 'articles/sarson-ki-unnat-kheti'
@@ -43,7 +43,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'पहली सिंचाई 20–25 दिन पर ताजमूल अवस्था में — यही सबसे कीमती है। फिर 40–45, 60–65, 80–85, 100–105 और 115–120 दिन पर, हर बार 5–6 सेमी पानी।',
     category: 'crop',
     catLabel: 'सिंचाई प्रबंधन',
-    time: 'आज',
+    time: 'सितंबर 2026',
     readTime: '7 मिनट',
     image: 'images/articles/gehun-me-sinchai-kab-card.webp',
     link: 'articles/gehun-me-sinchai-kab'
@@ -55,7 +55,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'जल्दी किस्म 15–31 अक्टूबर में बोएं, 60–70 दिन में तुड़ाई और मंडी में सबसे ऊंचा भाव। बीज दर, खाद, चूर्णिल आसिता का इलाज और तुड़ाई का सही समय।',
     category: 'crop',
     catLabel: 'नकदी फसल',
-    time: 'आज',
+    time: 'अगस्त 2026',
     readTime: '7 मिनट',
     image: 'images/articles/matar-ki-kheti-card.webp',
     link: 'articles/matar-ki-kheti'
@@ -67,7 +67,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'एक मीटर कतार में 1 इल्ली दिखते ही छिड़काव करें — इमामेक्टिन बेंजोएट या क्लोरएंट्रानिलिप्रोल (मात्रा लेबल से), और 5 फेरोमोन ट्रैप।',
     category: 'crop',
     catLabel: 'कीट नियंत्रण',
-    time: 'कल',
+    time: 'सितंबर 2026',
     readTime: '7 मिनट',
     image: 'images/articles/chana-fali-chhedak-illi-card.webp',
     link: 'articles/chana-fali-chhedak-illi'
@@ -79,7 +79,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'पत्ती के नीचे सफेद फफोले और फूल की मुड़ी डंडी इसकी पहचान है। बीज उपचार मेटालैक्सिल से, छिड़काव मैंकोजेब का, 15 दिन बाद दोहराएँ — मात्रा लेबल से।',
     category: 'crop',
     catLabel: 'रोग नियंत्रण',
-    time: 'कल',
+    time: 'सितंबर 2026',
     readTime: '7 मिनट',
     image: 'images/articles/sarso-safed-ratua-card.webp',
     link: 'articles/sarso-safed-ratua'
@@ -91,7 +91,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'बीज उपचार क्लोरपायरीफॉस या फिप्रोनिल से, खड़ी फसल में सिंचाई के पानी के साथ दवा — मात्रा लेबल से, पूरा तरीका।',
     category: 'crop',
     catLabel: 'कीट नियंत्रण',
-    time: '2 दिन पहले',
+    time: 'सितंबर 2026',
     readTime: '8 मिनट',
     image: 'images/articles/gehun-deemak-niyantran-card.webp',
     link: 'articles/gehun-deemak-niyantran'
@@ -103,7 +103,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'बुवाई अक्टूबर मध्य से नवंबर मध्य तक, एक हेक्टेयर में 40–45 किग्रा बीज। दो हल्की सिंचाई, बीज उपचार का सही क्रम और उकठा-रोधी किस्म का चुनाव।',
     category: 'crop',
     catLabel: 'दलहन फसल',
-    time: '2 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '7 मिनट',
     image: 'images/articles/masoor-ki-kheti-card.webp',
     link: 'articles/masoor-ki-kheti'
@@ -115,7 +115,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'सिंचित जौ में सिर्फ़ 2 सिंचाई और एक एकड़ में लगभग 40 किलो बीज। माल्ट के लिए बोना हो तो नाइट्रोजन जानबूझकर घटानी पड़ती है — पूरा कार्यक्रम।',
     category: 'crop',
     catLabel: 'कम पानी की फसल',
-    time: '3 दिन पहले',
+    time: 'सितंबर 2026',
     readTime: '7 मिनट',
     image: 'images/articles/jau-ki-kheti-card.webp',
     link: 'articles/jau-ki-kheti'
@@ -127,7 +127,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'बरसीम अक्टूबर में बोइए — 5–7 कटाई; नेपियर एक बार लगाकर 3–4 साल, हर 40–45 दिन कटाई। दुधारू पशु को रोज़ 25–30 किलो हरा चारा चाहिए।',
     category: 'pashu',
     catLabel: 'हरा चारा',
-    time: '3 दिन पहले',
+    time: 'सितंबर 2026',
     readTime: '7 मिनट',
     image: 'images/articles/hara-chara-napier-berseem-card.webp',
     link: 'articles/hara-chara-napier-berseem'
@@ -139,7 +139,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'दोहन के बाद 20–30 मिनट तक थन का छेद खुला रहता है — संक्रमण वहीं घुसता है। काला प्याला, CMT जाँच और 0.5–1% पोविडोन आयोडीन के टीट डिप से बचाव।',
     category: 'pashu',
     catLabel: 'पशु स्वास्थ्य',
-    time: '4 दिन पहले',
+    time: 'सितंबर 2026',
     readTime: '7 मिनट',
     image: 'images/articles/pashu-thanaila-mastitis-card.webp',
     link: 'articles/pashu-thanaila-mastitis'
@@ -151,7 +151,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'लघु-सीमांत किसान को 60% या ₹48,000, सामान्य को 50% या ₹40,000, और 10 किसानों के सामूहिक आवेदन पर 70% या ₹56,000 — 400 रनिंग मीटर तक।',
     category: 'yojana',
     catLabel: 'सरकारी अनुदान',
-    time: '4 दिन पहले',
+    time: 'सितंबर 2026',
     readTime: '7 मिनट',
     image: 'images/articles/tarbandi-yojana-subsidy-card.webp',
     link: 'articles/tarbandi-yojana-subsidy'
@@ -159,11 +159,11 @@ window.KRASHI_NEWS_ARTICLES = [
   {
     id: 'news-1',
     slug: 'gehuu-price-analytic-up',
-    title: 'गेहूं MSP व मंडी दर 2026: इस सीज़न में बिक्री का सबसे सही समय कब?',
-    excerpt: 'मंडियों में गेहूं के ताज़ा आवक रुझान, सरकारी खरीद केंद्रों पर रजिस्ट्रेशन और व्यापारियों के भाव का सम्पूर्ण तुलनात्मक विश्लेषण।',
+    title: 'UP में गेहूं का भाव: 5 साल का महीनेवार रेट और MSP से तुलना',
+    excerpt: 'किस महीने गेहूं किस भाव बिका, MSP से कितना ऊपर या नीचे रहा और किन ज़िलों में भाव ज़्यादा रहता है। Agmarknet की रिपोर्टों से।',
     category: 'mandi',
     catLabel: 'मंडी विश्लेषण',
-    time: 'आज ताज़ा',
+    time: 'दिसंबर 2026',
     readTime: '5 मिनट',
     image: 'images/articles/gehuu-price-analytic-up-card.webp',
     link: 'articles/gehuu-price-analytic-up'
@@ -175,7 +175,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'बिजली कटौती और भारी डीज़ल खर्च से मुक्ति। सोलर पंप योजना के लिए ऑनलाइन आवेदन प्रक्रिया, पात्रता और आवश्यक दस्तावेज।',
     category: 'yojana',
     catLabel: 'सरकारी योजना',
-    time: 'आज',
+    time: 'जुलाई 2026',
     readTime: '6 मिनट',
     image: 'images/articles/pm-kusum-solar-pump-yojana-card.webp',
     link: 'articles/pm-kusum-solar-pump-yojana'
@@ -187,7 +187,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'मौसम विभाग का नया पूर्वानुमान — बारिश की संभावना, वर्षा जल संचयन और प्रमुख फसलों की सुरक्षा के लिए व्यावहारिक कृषि सलाह।',
     category: 'weather',
     catLabel: 'मौसम अलर्ट',
-    time: 'आज',
+    time: 'जुलाई 2026',
     readTime: '4 मिनट',
     image: 'images/articles/karnataka-monsoon-card.webp',
     link: 'articles/karnataka-monsoon'
@@ -199,7 +199,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'मिट्टी की उर्वरता बढ़ाने और लागत घटाने के लिए नैनो यूरिया व संतुलित उर्वरक प्रबंधन की वैज्ञानिक गाइड।',
     category: 'khad',
     catLabel: 'उर्वरक सलाह',
-    time: 'कल',
+    time: 'जुलाई 2026',
     readTime: '4 मिनट',
     image: 'images/articles/urea-guide-up-card.webp',
     link: 'articles/urea-guide-up'
@@ -211,7 +211,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'प्राकृतिक आपदा के 72 घंटे के भीतर नुकसान की सूचना दर्ज करने की ऑनलाइन व ऑफलाइन प्रक्रिया और टोल-फ्री हेल्पलाइन।',
     category: 'yojana',
     catLabel: 'सरकारी योजना',
-    time: 'कल',
+    time: 'जुलाई 2026',
     readTime: '5 मिनट',
     image: 'images/articles/pm-fasal-bima-yojana-2026-card.webp',
     link: 'articles/pm-fasal-bima-yojana-2026'
@@ -223,7 +223,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'मंदसौर व नीमच मंडी में लहसुन के ऐतिहासिक भाव। भंडारण की सही विधि और रोग नियंत्रण से किसान कमा रहे मोटा मुनाफा।',
     category: 'mandi',
     catLabel: 'मंडी दर',
-    time: '2 दिन पहले',
+    time: 'जुलाई 2026',
     readTime: '4 मिनट',
     image: 'images/articles/garlic-farming-guide-card.webp',
     link: 'articles/garlic-farming-guide'
@@ -235,7 +235,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'नीम का तेल और जैविक स्प्रे से कीटों का तुरंत सफाया। तेल प्रतिशत बढ़ाने के लिए सल्फर का संतुलित उपयोग।',
     category: 'crop',
     catLabel: 'कीट नियंत्रण',
-    time: '2 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '3 मिनट',
     image: 'images/articles/sarso-mahu-chepa-card.webp',
     link: 'articles/sarso-mahu-chepa'
@@ -247,7 +247,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'पीएम किसान पोर्टल पर आधार लिंकिंग, लैंड सीडिंग और बैंक डीबीटी स्टेटस चेक करने का आसान तरीका।',
     category: 'yojana',
     catLabel: 'सरकारी योजना',
-    time: '3 दिन पहले',
+    time: 'दिसंबर 2026',
     readTime: '5 मिनट',
     image: 'images/articles/PM-kisan-samman-nidhi-card.webp',
     link: 'articles/PM-kisan-samman-nidhi'
@@ -259,7 +259,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'सुपरफूड मोरिंगा की मांग देश-विदेश में तेजी से बढ़ रही है। छंटाई की तकनीक, पत्तियों का पाउडर और फली बिक्री से बंपर मुनाफा।',
     category: 'tech',
     catLabel: 'आधुनिक खेती',
-    time: '3 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/sahjan-munga-ki-kheti-card.webp',
     link: 'articles/sahjan-munga-ki-kheti'
@@ -271,7 +271,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'किसानों को साहूकारों के चंगुल से बचाने के लिए कम ब्याज पर फसली ऋण। आवेदन फॉर्म, बैंक नियम और नवीनीकरण का पूरा विवरण।',
     category: 'yojana',
     catLabel: 'बैंक योजना',
-    time: '4 दिन पहले',
+    time: 'जुलाई 2026',
     readTime: '6 मिनट',
     image: 'images/articles/kisan-credit-card-card.webp',
     link: 'articles/kisan-credit-card'
@@ -283,7 +283,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'SMAM योजना के तहत कृषि यंत्रों पर अनुदान के लिए ऑनलाइन टोकन व आवेदन पोर्टल की संपूर्ण जानकारी।',
     category: 'yojana',
     catLabel: 'यंत्र सब्सिडी',
-    time: '4 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/krishi-yantra-subsidy-card.webp',
     link: 'articles/krishi-yantra-subsidy'
@@ -295,7 +295,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'इफ्को की तरल नैनो तकनीक से खाद की खपत और ढुलाई का खर्च 80% कम हुआ। पत्तों पर सीधे अवशोषण से फसल की हरियाली में बढ़ोतरी।',
     category: 'khad',
     catLabel: 'नैनो उर्वरक',
-    time: '5 दिन पहले',
+    time: 'जुलाई 2026',
     readTime: '4 मिनट',
     image: 'images/articles/nano-urea-nano-dap-card.webp',
     link: 'articles/nano-urea-nano-dap'
@@ -307,7 +307,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'गर्मी सहनशील नई किस्मों की बुवाई, सीआरआई अवस्था में पहली सिंचाई और खरपतवार प्रबंधन की वैज्ञानिक विधि।',
     category: 'crop',
     catLabel: 'फसल गाइड',
-    time: '5 दिन पहले',
+    time: 'जुलाई 2026',
     readTime: '5 मिनट',
     image: 'images/articles/gehun-unnat-kheti-card.webp',
     link: 'articles/gehun-unnat-kheti'
@@ -319,7 +319,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'प्रति दिन दूध उत्पादन बढ़ाने के लिए संतुलित पशुआहार, हरा चारा संरक्षण और डेयरी शेड का वैज्ञानिक मॉडल।',
     category: 'pashu',
     catLabel: 'डेयरी फार्मिंग',
-    time: '6 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '6 मिनट',
     image: 'images/articles/dairy-farming-doodh-utpadan-card.webp',
     link: 'articles/dairy-farming-doodh-utpadan'
@@ -331,7 +331,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'छोटे व सीमांत किसानों के लिए एटीएम मशीन कही जाने वाली बकरी पालन परियोजना। बाड़ा निर्माण व टीकाकरण कैलेंडर।',
     category: 'pashu',
     catLabel: 'पशुपालन',
-    time: '6 दिन पहले',
+    time: 'जुलाई 2026',
     readTime: '5 मिनट',
     image: 'images/articles/bakri-palan-guide-card.webp',
     link: 'articles/bakri-palan-guide'
@@ -343,7 +343,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'गोटपॉक्स वैक्सीन लगवाना और नीम की पत्तियों के धूएं से मक्खी-मच्छर नियंत्रण। पशुपालकों के लिए टोल फ्री नंबर 1962।',
     category: 'pashu',
     catLabel: 'पशु स्वास्थ्य',
-    time: '1 हफ्ता पहले',
+    time: 'अगस्त 2026',
     readTime: '4 मिनट',
     image: 'images/articles/pashu-lumpy-skin-rog-card.webp',
     link: 'articles/pashu-lumpy-skin-rog'
@@ -355,7 +355,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'ट्राइकोडर्मा से बीज उपचार और काबुली व देशी चने में फूल आने के समय फवारणी का सटीक कार्यक्रम।',
     category: 'crop',
     catLabel: 'दलहन खेती',
-    time: '1 हफ्ता पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/chana-ki-kheti-card.webp',
     link: 'articles/chana-ki-kheti'
@@ -367,7 +367,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'नासिक व इंदौर मंडियों में प्याज भाव के उतार-चढ़ाव से निपटने के लिए हवादार भंडारण कक्ष बनाने पर सरकारी अनुदान।',
     category: 'mandi',
     catLabel: 'सब्जी भंडारण',
-    time: '1 हफ्ता पहले',
+    time: 'जुलाई 2026',
     readTime: '5 मिनट',
     image: 'images/articles/pyaj-kharif-kheti-bhandaran-card.webp',
     link: 'articles/pyaj-kharif-kheti-bhandaran'
@@ -379,7 +379,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'खेत से मिट्टी का सही नमूना लेने की 5 सावधानियां। नाइट्रोजन, फास्फोरस व पोटाश की संतुलित खुराक से जमीन को बचाएं।',
     category: 'khad',
     catLabel: 'मिट्टी परीक्षण',
-    time: '1 हफ्ता पहले',
+    time: 'जुलाई 2026',
     readTime: '4 मिनट',
     image: 'images/articles/mitti-jaanch-soil-health-card-card.webp',
     link: 'articles/mitti-jaanch-soil-health-card'
@@ -391,7 +391,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'बिना जमीन वाले युवाओं और महिलाओं के लिए वरदान। गेहूं के भूसे का उपचार, स्पॉन (बीज) मिलाना और बिक्री केंद्र।',
     category: 'tech',
     catLabel: 'कृषि व्यवसाय',
-    time: '1 हफ्ता पहले',
+    time: 'जुलाई 2026',
     readTime: '5 मिनट',
     image: 'images/articles/mushroom-ki-kheti-card.webp',
     link: 'articles/mushroom-ki-kheti'
@@ -403,7 +403,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'प्रति बूंद अधिक फसल (Per Drop More Crop) अभियान के अंतर्गत सूक्ष्म सिंचाई संयंत्र स्थापित करने के नियम।',
     category: 'yojana',
     catLabel: 'सिंचाई योजना',
-    time: '1 हफ्ता पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/pmksy-drip-sinchai-subsidy-card.webp',
     link: 'articles/pmksy-drip-sinchai-subsidy'
@@ -415,7 +415,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'मध्यस्थों के कमीशन से मुक्ति। अपनी उपज का ऑनलाइन सैंपल टेस्ट कराएं और सीधे बैंक खाते में भुगतान प्राप्त करें।',
     category: 'mandi',
     catLabel: 'ई-मंडी',
-    time: '10 दिन पहले',
+    time: 'जुलाई 2026',
     readTime: '4 मिनट',
     image: 'images/articles/enam-online-fasal-bechna-card.webp',
     link: 'articles/enam-online-fasal-bechna'
@@ -427,7 +427,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'राष्ट्रीय मधुमक्खी मिशन (NBHM) के तहत बॉक्स और उपकरणों पर 80% तक सब्सिडी। फसल परागण से उत्पादन में भी वृद्धि।',
     category: 'tech',
     catLabel: 'शहद उत्पादन',
-    time: '10 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/madhumakhi-palan-guide-card.webp',
     link: 'articles/madhumakhi-palan-guide'
@@ -439,7 +439,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'कम जगह और रसोई के बचे खाने पर पलने वाली मुर्गियां। अंडों और देसी मीट की शहरों में भारी मांग।',
     category: 'pashu',
     catLabel: 'कुक्कुट पालन',
-    time: '10 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/murgi-palan-backyard-card.webp',
     link: 'articles/murgi-palan-backyard'
@@ -451,7 +451,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'जल निकासी के बाद यूरिया का हल्का छिड़काव, पोटाश का स्प्रे और फंगस से बचाव के लिए कॉपर ऑक्सीक्लोराइड का प्रयोग।',
     category: 'weather',
     catLabel: 'मौसम आपदा',
-    time: '12 दिन पहले',
+    time: 'जुलाई 2026',
     readTime: '4 मिनट',
     image: 'images/articles/jalbharav-baadh-fasal-bachav-card.webp',
     link: 'articles/jalbharav-baadh-fasal-bachav'
@@ -463,7 +463,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'साउथ इंडिया से उत्तर भारत में फैले नए थ्रिप्स से बचाव। नीले रंग के स्टिकी ट्रैप और अनुशंसित दवाओं की सूची।',
     category: 'crop',
     catLabel: 'कीट नियंत्रण',
-    time: '12 दिन पहले',
+    time: 'जुलाई 2026',
     readTime: '4 मिनट',
     image: 'images/articles/mirch-kala-thrips-card.webp',
     link: 'articles/mirch-kala-thrips'
@@ -475,7 +475,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'प्लाईवुड फैक्ट्रियों में भारी मांग वाले पॉपलर के पौधे लगाने का सही समय, दूरी और ईटीपी क्लोन की पहचान।',
     category: 'tech',
     catLabel: 'कृषि वानिकी',
-    time: '14 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/poplar-ki-kheti-card.webp',
     link: 'articles/poplar-ki-kheti'
@@ -487,7 +487,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'फेरोमोन ट्रैप लगाने की सही विधि और फल तोड़ने के समय सुरक्षित कीटनाशकों का प्रयोग।',
     category: 'crop',
     catLabel: 'सब्जी कीट',
-    time: '14 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '4 मिनट',
     image: 'images/articles/baingan-tana-phal-chhedak-card.webp',
     link: 'articles/baingan-tana-phal-chhedak'
@@ -499,7 +499,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'समय पर प्रकाश प्रपंच (लाइट ट्रैप) और ट्राइकोकार्ड का उपयोग कर रासायनिक दवाओं के अंधाधुंध खर्च से बचें।',
     category: 'crop',
     catLabel: 'धान कीट',
-    time: '15 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/dhan-tana-chhedak-card.webp',
     link: 'articles/dhan-tana-chhedak'
@@ -511,7 +511,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'फफूंदनाशी (Fungicide), कीटनाशी (Insecticide) और राइजोबियम जैव उर्वरक (Rhizobium) मिलाने का वैज्ञानिक तरीका।',
     category: 'crop',
     catLabel: 'बीज उपचार',
-    time: '15 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '4 मिनट',
     image: 'images/articles/beej-upchar-vidhi-card.webp',
     link: 'articles/beej-upchar-vidhi'
@@ -523,7 +523,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'तना कटने से पहले पत्तियों के छल्लों की पहचान और अनुशंसित कीटनाशक का सही समय पर छिड़काव।',
     category: 'crop',
     catLabel: 'सोयाबीन कीट',
-    time: '18 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/soyabean-illi-chakra-bhring-mp-card.webp',
     link: 'articles/soyabean-illi-chakra-bhring-mp'
@@ -535,7 +535,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'पीएम किसान के ₹6,000 के अतिरिक्त राज्य सरकार दे रही ₹6,000। पात्रता और आधार लिंकिंग स्टेटस जांचें।',
     category: 'yojana',
     catLabel: 'राज्य योजना',
-    time: '18 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '4 मिनट',
     image: 'images/articles/namo-shetkari-mahasanman-nidhi-card.webp',
     link: 'articles/namo-shetkari-mahasanman-nidhi'
@@ -547,7 +547,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'फफूंदनाशी डालने की गलती न करें — यह जीवाणु रोग है। ताँबा आधारित दवा और खेत का सही प्रबंधन ही नुकसान रोकेगा।',
     category: 'crop',
     catLabel: 'धान रोग',
-    time: '20 दिन पहले',
+    time: 'जुलाई 2026',
     readTime: '4 मिनट',
     image: 'images/articles/dhan-jivanu-jhulsa-blb-card.webp',
     link: 'articles/dhan-jivanu-jhulsa-blb'
@@ -559,7 +559,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'फूल आने से पहले ऊपरी कलिका तोड़ने से पौधों में ज्यादा फलियां लगती हैं। उकठा रोधी किस्मों का चयन।',
     category: 'crop',
     catLabel: 'दलहन सलाह',
-    time: '20 दिन पहले',
+    time: 'जुलाई 2026',
     readTime: '5 मिनट',
     image: 'images/articles/arhar-tur-kheti-guide-card.webp',
     link: 'articles/arhar-tur-kheti-guide'
@@ -571,7 +571,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'खेत में पराली गलाने से जमीन में 1 क्विंटल पोटाश और नाइट्रोजन जुड़ता है। सरकार द्वारा कस्टम हायरिंग सेंटर से मिलने वाली मशीनें।',
     category: 'tech',
     catLabel: 'पर्यावरण व तकनीक',
-    time: '22 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/parali-prabandhan-card.webp',
     link: 'articles/parali-prabandhan'
@@ -583,7 +583,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'देशी गाय के गोबर व गोमूत्र से तैयार अमृत खाद। सूक्ष्मजीवों की संख्या लाखों गुना बढ़ाकर मिट्टी को बनाएं उपजाऊ।',
     category: 'khad',
     catLabel: 'जैविक खाद',
-    time: '22 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/prakritik-kheti-jeevamrit-card.webp',
     link: 'articles/prakritik-kheti-jeevamrit'
@@ -595,7 +595,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'धान, गेहूं और मक्का में जिंक सल्फेट डालने का सही समय। यूरिया या डीएपी के साथ मिलाने की गलती से बचें।',
     category: 'khad',
     catLabel: 'सूक्ष्म पोषक तत्व',
-    time: '25 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '4 मिनट',
     image: 'images/articles/zinc-ki-kami-fasal-card.webp',
     link: 'articles/zinc-ki-kami-fasal'
@@ -607,7 +607,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'सरसों में तेल का प्रतिशत 2 से 3% बढ़ाने के लिए बेंटोनाइट सल्फर का प्रयोग। मिट्टी का पीलापन हटाने में कारगर।',
     category: 'khad',
     catLabel: 'उर्वरक पोषण',
-    time: '25 दिन पहले',
+    time: 'अगस्त 2026',
     readTime: '4 मिनट',
     image: 'images/articles/sulphur-gandhak-ki-kami-card.webp',
     link: 'articles/sulphur-gandhak-ki-kami'
@@ -619,7 +619,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'रेफ्यूजिया नॉन-बीटी कतारों का महत्व, फेरोमोन ट्रैप और शुरुआती अवस्था में नीम तेल का छिड़काव।',
     category: 'crop',
     catLabel: 'कपास कीट',
-    time: '28 दिन पहले',
+    time: 'जुलाई 2026',
     readTime: '5 मिनट',
     image: 'images/articles/kapas-gulabi-sundi-card.webp',
     link: 'articles/kapas-gulabi-sundi'
@@ -631,7 +631,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'तालाब निर्माण पर प्रधानमंत्री मत्स्य संपदा योजना (PMMSY) के तहत 40-60% सरकारी अनुदान व फिंगरलिंग प्रबंधन।',
     category: 'pashu',
     catLabel: 'मत्स्य पालन',
-    time: '1 महीना पहले',
+    time: 'अगस्त 2026',
     readTime: '6 मिनट',
     image: 'images/articles/machhli-palan-guide-card.webp',
     link: 'articles/machhli-palan-guide'
@@ -643,7 +643,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'राष्ट्रीय बांस मिशन के तहत पौधों व ड्रिप पर सब्सिडी। अगरबत्ती, फर्नीचर और कागज उद्योग में सुनिश्चित बाजार।',
     category: 'tech',
     catLabel: 'कृषि वानिकी',
-    time: '1 महीना पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/bans-ki-kheti-card.webp',
     link: 'articles/bans-ki-kheti'
@@ -655,7 +655,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'चंदन का पौधा परजीवी होता है, इसलिए कैसुरीना या नीम के साथ लगाएं। 12-15 वर्षों में हार्टवुड का गठन और सुरक्षा नियम।',
     category: 'tech',
     catLabel: 'कीमती पेड़',
-    time: '1 महीना पहले',
+    time: 'अगस्त 2026',
     readTime: '6 मिनट',
     image: 'images/articles/chandan-ki-kheti-card.webp',
     link: 'articles/chandan-ki-kheti'
@@ -667,7 +667,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'बिना खतौनी और जमीन दस्तावेज दिखाए सीधे बैंक लोन, बीमा क्लेम और खाद सब्सिडी प्राप्त करने की नई व्यवस्था।',
     category: 'yojana',
     catLabel: 'डिजिटल कृषि',
-    time: '1 महीना पहले',
+    time: 'अगस्त 2026',
     readTime: '4 मिनट',
     image: 'images/articles/kisan-pehchan-patra-agristack-card.webp',
     link: 'articles/kisan-pehchan-patra-agristack'
@@ -679,7 +679,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'एशिया की सबसे बड़ी कृषि उपज मंडी में किसानों के माल की नीलामी, तुलाई और त्वरित आरटीजीएस भुगतान प्रक्रिया।',
     category: 'mandi',
     catLabel: 'थोक मंडी',
-    time: '1 महीना पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/vashi-apmc-mandi-guide-card.webp',
     link: 'articles/vashi-apmc-mandi-guide'
@@ -691,7 +691,7 @@ window.KRASHI_NEWS_ARTICLES = [
     excerpt: 'थोक में खाद-बीज खरीदने से 25% बचत और सीधे कॉर्पोरेट कंपनियों को अपनी उपज ऊंचे भाव में बेचने का संगठन।',
     category: 'yojana',
     catLabel: 'किसान कंपनी',
-    time: '1 महीना पहले',
+    time: 'अगस्त 2026',
     readTime: '5 मिनट',
     image: 'images/articles/fpo-kisan-utpadak-sangathan-card.webp',
     link: 'articles/fpo-kisan-utpadak-sangathan'

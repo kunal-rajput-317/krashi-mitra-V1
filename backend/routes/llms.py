@@ -71,6 +71,14 @@ _TOOLS = [
      "than the nearby one once भाड़ा is paid. Mandi prices are Government of "
      "India (Agmarknet / data.gov.in) data; the freight figure is our estimate, "
      "not a transporter quote."),
+    ("/msp", "MSP — न्यूनतम समर्थन मूल्य (minimum support price, all 22 crops)",
+     "Current and next-season MSP in ₹/quintal for the 14 kharif and 6 rabi crops, "
+     "copra and raw jute, each season linked to its PIB release, with five seasons "
+     "of history on /msp/{crop} (e.g. /msp/wheat, /msp/mustard, /msp/soybean). Also "
+     "states how many mandis reported a price below MSP this week and the median "
+     "price per state, computed from Agmarknet reports and dated by them. MSP is a "
+     "government procurement rate, not a price any mandi trader must pay; we are a "
+     "private website and do not buy, register or advise when to sell."),
     ("/bigha-calculator", "ज़मीन इकाई कैलकुलेटर (bigha to acre, per state)",
      "Converts land units — बीघा, बिस्वा, कट्ठा, कठा, गुंठा, कनाल, मरला, डिसमिल, "
      "acre, hectare, sq ft — with the state chosen first, because a बीघा differs "

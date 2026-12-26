@@ -94,3 +94,79 @@ def test_current_report_keeps_todays_wording(render):
     board = render(date.today())
     assert "आज का" in _h1(board)
     assert "कोई सरकारी रिपोर्ट नहीं आई" not in board
+
+
+# ── the other tiers (checked on the live site 18 Dec 2026) ──────────────
+# State pages said "मेघालय में केला का भाव आज" over 15 Sep prices, and the
+# place hubs "तिरुवारूर मंडी भाव आज" + "हर फसल का आज का भाव है" over 25 Sep.
+# A made-up state keeps every real row in the test database out of these
+# pages' freshness, which is the newest date of anything in the state.
+H_STATE, H_DIST = "Staletestland", "Oldtown"
+
+
+@pytest.fixture()
+def stale_state(db_session, client):
+    from backend.database.db import MandiPrice, MandiPriceHistory, MandiLastSeen
+
+    def _wipe():
+        for model in (MandiPrice, MandiPriceHistory, MandiLastSeen):
+            db_session.query(model).filter(model.state == H_STATE).delete()
+        db_session.commit()
+        bhav._index, bhav._index_ts = {}, 0.0
+        bhav._hist_cache.clear()
+
+    _wipe()
+    day = date.today() - timedelta(days=84)
+    ds = day.strftime("%d/%m/%Y")
+    for crop in ("Potato", "Onion"):
+        db_session.add(MandiPriceHistory(
+            state=H_STATE, district=H_DIST, market="Oldtown APMC", commodity=crop,
+            variety="Other", grade="FAQ", min_price="900", max_price="1100",
+            modal_price="1000", arrival_date=ds, arrival_dt=day,
+            group_key=f"ot|{crop}", row_key=f"ot|{crop}|{day}"))
+        db_session.add(MandiPrice(
+            state=H_STATE, district=H_DIST, market="Oldtown APMC", commodity=crop,
+            variety="Other", grade="FAQ", min_price="900", max_price="1100",
+            modal_price="1000", arrival_date=ds, fetched_at=datetime.utcnow()))
+        db_session.add(MandiLastSeen(
+            group_key=f"stale-state-{crop}", commodity=crop, state=H_STATE,
+            district=H_DIST, market="Oldtown APMC", min_price="900", max_price="1100",
+            modal_price="1000", arrival_date=ds, arrival_dt=day))
+    db_session.commit()
+    bhav._index, bhav._index_ts = {}, 0.0
+    try:
+        yield client
+    finally:
+        _wipe()
+
+
+def _get(client, url):
+    r = client.get(url)
+    assert r.status_code == 200, (url, r.status_code)
+    return r.text
+
+
+def _visible_h1(page: str) -> str:
+    import re
+    m = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
+    return re.sub(r"<[^>]+>", "", m.group(1)) if m else ""
+
+
+def test_state_crop_page_drops_today_over_old_prices(stale_state):
+    page = _get(stale_state, "/bhav/potato/staletestland")
+    assert "आज" not in _visible_h1(page)
+
+
+def test_place_hubs_drop_today_over_old_prices(stale_state):
+    page = _get(stale_state, "/bhav/rajya/staletestland")
+    assert "आज" not in _visible_h1(page)
+    page = _get(stale_state, "/bhav/rajya/staletestland/oldtown")
+    assert "आज" not in _visible_h1(page)
+    assert "हर फसल का आज का भाव है" not in page
+    assert "मंडियों का आज का न्यूनतम" not in page
+    assert "· 0 फसलें" not in page
+
+
+def test_stale_h1_strips_marathi_today():
+    assert bhav._stale_h1("पुणे बाजार भाव आजचे", False) == "पुणे बाजार भाव"
+    assert bhav._stale_h1("पुणे बाजार भाव आजचे", True) == "पुणे बाजार भाव आजचे"
