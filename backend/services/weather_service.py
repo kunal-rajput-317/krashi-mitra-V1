@@ -4,8 +4,8 @@
 # ============================================================
 # CHANGED IN THIS STEP:
 #   + refresh_all_districts()  — called by scheduler every 2h
-#   + _fetch_and_upsert()      — fetches ONE district from OWM
-#                                and upserts into weather_cache
+#   + _fetch_one()             — fetches ONE district from OWM (no DB)
+#   + _store()                 — saves the whole run in one transaction
 #   + get_farming_tip()        — unchanged, kept here
 #   + fetch_weather()          — now reads from DB only (stub;
 #                                fully wired in Response 5)
@@ -18,7 +18,6 @@ import asyncio
 import httpx
 
 from datetime import datetime, timedelta
-from sqlalchemy.orm import Session
 
 from backend.database.db import (
     SessionLocal,
@@ -63,28 +62,29 @@ def get_farming_tip(temp: float, humidity: float, wind: float, desc: str) -> str
         return "✅ खेती के लिए अच्छा मौसम — सामान्य कार्य जारी रखें।"
 
 
-# ── Single District Fetch + DB Upsert ───────────────────────
+# ── Single District Fetch (network only) ────────────────────
 
-async def _fetch_and_upsert(
+# Statuses where asking again at once cannot help: bad key, quota used up.
+_NO_RETRY = {401, 429}
+
+
+async def _fetch_one(
     district: str,
     city: str,
     api_key: str,
     client: httpx.AsyncClient,
-    db: Session,
-) -> bool:
+) -> tuple[dict | None, bool]:
     """
     Fetch weather for ONE district from OWM, by the district HQ's
     coordinates (see UP_DISTRICT_COORDS). `city` is only the human
     label stored on the row.
-    Upsert result into weather_cache table.
-    Returns True on success, False on failure.
-    Marks row as stale on failure so old data is still served.
+    Returns (row, retry): row is None on failure, and retry says whether
+    a second attempt is worth making. Never touches the database.
     """
     coords = UP_DISTRICT_COORDS.get(district)
     if not coords:
         logger.error(f"❌ No coordinates for district: {district}")
-        _mark_stale(district, db)
-        return False
+        return None, False
 
     lat, lon = coords
     url = "https://api.openweathermap.org/data/2.5/weather"
@@ -104,197 +104,168 @@ async def _fetch_and_upsert(
                 f"⚠️  OWM rejected {district} ({lat},{lon}) — "
                 f"cod={data.get('cod')} {data.get('message', '')}"
             )
-            # Mark existing row stale if present
-            _mark_stale(district, db)
-            return False
+            return None, res.status_code not in _NO_RETRY
 
-        # Parse OWM response
         temp      = data["main"]["temp"]
-        feels     = data["main"]["feels_like"]
         humidity  = data["main"]["humidity"]
         wind      = data["wind"]["speed"]
         desc      = data["weather"][0]["description"].title()
         icon_code = data["weather"][0]["icon"]
-        icon_url  = f"https://openweathermap.org/img/wn/{icon_code}@2x.png"
-        # rainfall key only present when it actually rains
-        rainfall  = data.get("rain", {}).get("1h", 0.0)
 
-        tip = get_farming_tip(temp, humidity, wind, desc)
-        now = datetime.utcnow()
-
-        # ── Upsert: update if row exists, insert if not ──────
-        row = db.query(WeatherCache).filter(
-            WeatherCache.district == district
-        ).first()
-
-        if row:
-            row.city              = city
-            row.temperature       = temp
-            row.feels_like        = feels
-            row.humidity          = humidity
-            row.wind_speed        = wind
-            row.rainfall          = rainfall
-            row.weather_condition = desc
-            row.icon_url          = icon_url
-            row.farming_tip       = tip
-            row.fetched_at        = now
-            row.updated_at        = now
-            row.is_stale          = False
-        else:
-            row = WeatherCache(
-                district          = district,
-                city              = city,
-                state             = "Uttar Pradesh",
-                temperature       = temp,
-                feels_like        = feels,
-                humidity          = humidity,
-                wind_speed        = wind,
-                rainfall          = rainfall,
-                weather_condition = desc,
-                icon_url          = icon_url,
-                farming_tip       = tip,
-                fetched_at        = now,
-                updated_at        = now,
-                is_stale          = False,
-            )
-            db.add(row)
-
-        # Record this fetch in the rolling 7-day history
-        db.add(WeatherHistory(
-            district          = district,
-            city              = city,
-            state             = "Uttar Pradesh",
-            temperature       = temp,
-            feels_like        = feels,
-            humidity          = humidity,
-            wind_speed        = wind,
-            rainfall          = rainfall,
-            weather_condition = desc,
-            icon_url          = icon_url,
-            farming_tip       = tip,
-            fetched_at        = now,
-        ))
-
-        db.commit()
-        logger.info(f"✅ Cached: {district:<25} {temp}°C  {desc}")
-        return True
+        return {
+            "district":          district,
+            "city":              city,
+            "temperature":       temp,
+            "feels_like":        data["main"]["feels_like"],
+            "humidity":          humidity,
+            "wind_speed":        wind,
+            # rain key only present when it actually rains
+            "rainfall":          data.get("rain", {}).get("1h", 0.0),
+            "weather_condition": desc,
+            "icon_url":          f"https://openweathermap.org/img/wn/{icon_code}@2x.png",
+            "farming_tip":       get_farming_tip(temp, humidity, wind, desc),
+            "fetched_at":        datetime.utcnow(),
+        }, False
 
     except httpx.TimeoutException:
         logger.error(f"⏱️  Timeout fetching {district} ({city})")
-        _mark_stale(district, db)
-        return False
+        return None, True
 
     except Exception as e:
         logger.error(f"❌ Error fetching {district}: {e}")
-        _mark_stale(district, db)
-        return False
+        return None, True
 
 
-def _mark_stale(district: str, db: Session):
-    """Mark a district row as stale so the route can warn users."""
+async def _fetch_all(districts: list, api_key: str) -> dict:
+    """Fetch (district, city) pairs, 10 at a time with a 1 s pause between
+    batches, then try the failed ones once more. Returns {district: row}."""
+    batch_size = 10
+    rows: dict = {}
+    todo = districts
+    async with httpx.AsyncClient() as client:
+        for attempt in (1, 2):
+            again = []
+            for i in range(0, len(todo), batch_size):
+                if i or attempt > 1:
+                    await asyncio.sleep(1)
+                batch   = todo[i : i + batch_size]
+                results = await asyncio.gather(*[
+                    _fetch_one(district, city, api_key, client)
+                    for district, city in batch
+                ])
+                for pair, (row, retry) in zip(batch, results):
+                    if row:
+                        rows[pair[0]] = row
+                    elif retry:
+                        again.append(pair)
+            if not again:
+                break
+            if attempt == 1:
+                logger.info(f"🔁 Retrying {len(again)} district(s) once")
+            todo = again
+    return rows
+
+
+# ── Save a whole run ─────────────────────────────────────────
+
+def _store(rows: dict, failed: list) -> int:
+    """
+    Save one run in ONE transaction: upsert weather_cache, append to the
+    7-day history, mark `failed` districts stale (their old values are still
+    served, with a warning) and purge history older than 7 days. Returns the
+    number of history rows purged.
+
+    Blocking, so call it through asyncio.to_thread. Until 26 Dec 2026 every
+    district committed separately on the web server's event loop. The engine
+    uses NullPool, so that was 75 new Neon connections per run, each one
+    pausing every visitor's request.
+    """
+    db = SessionLocal()
     try:
-        row = db.query(WeatherCache).filter(
-            WeatherCache.district == district
-        ).first()
-        if row:
-            row.is_stale  = True
-            row.updated_at = datetime.utcnow()
-            db.commit()
-    except Exception as e:
-        logger.error(f"⚠️  Could not mark stale for {district}: {e}")
+        cached = {r.district: r for r in db.query(WeatherCache).all()}
+        now    = datetime.utcnow()
 
+        for district, data in rows.items():
+            row = cached.get(district)
+            if row is None:
+                row = WeatherCache(state="Uttar Pradesh")
+                db.add(row)
+            for field, value in data.items():
+                setattr(row, field, value)
+            row.updated_at = now
+            row.is_stale   = False
+            db.add(WeatherHistory(state="Uttar Pradesh", **data))
 
-# ── History Purge ───────────────────────────────────────────
+        for district in failed:
+            if district in cached:
+                cached[district].is_stale   = True
+                cached[district].updated_at = now
 
-def purge_old_history(db: Session) -> int:
-    """Delete weather_history rows older than 7 days. Returns deleted count."""
-    cutoff = datetime.utcnow() - timedelta(days=7)
-    deleted = (
-        db.query(WeatherHistory)
-        .filter(WeatherHistory.fetched_at < cutoff)
-        .delete(synchronize_session=False)
-    )
-    db.commit()
-    return deleted
+        purged = (
+            db.query(WeatherHistory)
+            .filter(WeatherHistory.fetched_at < now - timedelta(days=7))
+            .delete(synchronize_session=False)
+        )
+        db.commit()
+        return purged
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
 
 
 # ── Scheduler Entry Point ────────────────────────────────────
 
 async def refresh_all_districts():
     """
-    Called by APScheduler every 2 hours.
-    Fetches weather for ALL 75 UP districts in batches.
-    Uses ONE shared httpx.AsyncClient for connection pooling.
-
-    Batching strategy:
-      - 75 districts split into batches of 10
-      - 1 second sleep between batches
-      - avoids hammering OWM with 75 simultaneous requests
-      - total wall-clock time: ~15-20 seconds per full cycle
+    Called by APScheduler every 2 hours, on the web server's event loop.
+    Fetches all 75 UP districts first (async, no database), then saves them
+    together on a worker thread, so visitors are never kept waiting.
     """
     start_time = datetime.utcnow()
 
     api_key = os.getenv("OPENWEATHER_API_KEY", "")
     if not api_key:
         logger.error("❌ OPENWEATHER_API_KEY not set — skipping weather refresh")
-        record_sync("weather", "failed", 0,
-                    "OPENWEATHER_API_KEY not set — refresh skipped", start_time)
+        await asyncio.to_thread(
+            record_sync, "weather", "failed", 0,
+            "OPENWEATHER_API_KEY not set — refresh skipped", start_time)
         return
 
     districts = list(UP_DISTRICT_CITY_MAP.items())   # list of (district, city)
     total     = len(districts)
-    batch_size = 10
+    logger.info(f"🌦️  Starting weather refresh — {total} districts")
 
-    logger.info(f"🌦️  Starting weather refresh — {total} districts in batches of {batch_size}")
-
-    success_count = 0
-    fail_count    = 0
-
-    db = SessionLocal()
+    rows: dict = {}
     try:
-        async with httpx.AsyncClient() as client:
-            for i in range(0, total, batch_size):
-                batch = districts[i : i + batch_size]
-
-                # Fire all requests in this batch concurrently
-                results = await asyncio.gather(*[
-                    _fetch_and_upsert(district, city, api_key, client, db)
-                    for district, city in batch
-                ])
-
-                success_count += sum(results)
-                fail_count    += results.count(False)
-
-                # Polite delay between batches (not needed for correctness,
-                # but good practice with free OWM plan)
-                if i + batch_size < total:
-                    await asyncio.sleep(1)
-
-        deleted = purge_old_history(db)
-        if deleted:
-            logger.info(f"🗑️  Purged {deleted} history rows older than 7 days")
-
+        rows   = await _fetch_all(districts, api_key)
+        failed = [d for d, _ in districts if d not in rows]
+        purged = await asyncio.to_thread(_store, rows, failed)
+        if purged:
+            logger.info(f"🗑️  Purged {purged} history rows older than 7 days")
     except Exception as e:
         logger.error(f"❌ Weather refresh crashed: {e}")
-        record_sync("weather", "failed", success_count,
-                    f"refresh crashed after {success_count}/{total}: {e}", start_time)
+        # The save is all or nothing, so a crash means 0 districts updated.
+        await asyncio.to_thread(
+            record_sync, "weather", "failed", 0,
+            f"refresh crashed, nothing saved ({len(rows)}/{total} fetched): {e}",
+            start_time)
         raise
-    finally:
-        db.close()
 
-    elapsed = (datetime.utcnow() - start_time).seconds
+    elapsed = (datetime.utcnow() - start_time).total_seconds()
     logger.info(
         f"🏁 Weather refresh complete — "
-        f"✅ {success_count} ok | ❌ {fail_count} failed | "
-        f"⏱️  {elapsed}s elapsed"
+        f"✅ {len(rows)} ok | ❌ {len(failed)} failed | "
+        f"⏱️  {elapsed:.0f}s elapsed"
     )
 
     # Record this run so the admin panel shows when weather last synced.
-    status = "success" if fail_count == 0 else ("partial" if success_count else "failed")
-    record_sync(
-        "weather", status, success_count,
-        f"{success_count}/{total} districts updated"
-        + (f", {fail_count} failed" if fail_count else ""),
+    status = "success" if not failed else ("partial" if rows else "failed")
+    await asyncio.to_thread(
+        record_sync, "weather", status, len(rows),
+        f"{len(rows)}/{total} districts updated"
+        + (f", {len(failed)} failed" if failed else ""),
         start_time,
     )
 
