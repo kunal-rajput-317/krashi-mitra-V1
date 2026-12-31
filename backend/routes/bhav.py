@@ -2452,6 +2452,12 @@ svg.spark{vertical-align:middle;flex-shrink:0}
 padding:14px 18px;background:var(--white);border:1px solid var(--border);
 border-left:4px solid var(--sky);border-radius:var(--radius-sm)}
 
+/* Room between a field of tap targets and the next section, so ads.js can use
+   the break without a unit sitting a missed tap away from a chip or a tile.
+   The .km-ad half keeps that room once a unit is in the break. */
+.chips+h2,.commodity-grid+#bhav-crop-tail,
+.chips+.km-ad,.commodity-grid+.km-ad{margin-top:48px}
+
 /* ── CTAs ── */
 .cta-row{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
 .btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-body);font-size:14px;

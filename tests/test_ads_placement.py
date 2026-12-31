@@ -273,9 +273,44 @@ def test_placement_never_creeps_up():
         return float(m.group(1))
 
     assert num("FOLD") >= 1.05, "the first unit may not move up into the first screen"
+    assert num("BHAV_FOLD") >= 1.55, "the first /bhav unit may not move up"
     assert num("MIN_GAP") >= 450, "units may not crowd closer together"
     assert num("CLEAR") >= 80, "units may not move closer to buttons and chips"
     assert num("MAX") <= 6, "no more units per page"
+    # Owner, 1 Jan 2027: long /bhav pages and articles may hold up to 9, each
+    # unit past the sixth with more than a phone screen of content around it.
+    assert num("MAX_LONG") <= 9, "no more units on a long page"
+    assert num("EXTRA_GAP") >= 900, "units past the sixth may not crowd closer"
+    long_pages = _js_regex(src, "LONG")
+    for path in ("/bhav", "/bhav/wheat/uttar-pradesh", "/articles/mentha-ki-kheti"):
+        assert long_pages.search(path), path
+    for path in ("/", "/articles/", "/bhavishya", "/product/x", "/naksha/bihar"):
+        assert not long_pages.search(path), f"{path} may not take extra units"
+
+
+def test_top_up_only_adds_below_and_never_in_a_tap_list():
+    """1 Jan 2027: ads.js fills its own budget so the site needs no Auto ads.
+
+    The extra pass may not move a page's first unit up, use a gap between two
+    tappable rows or cards (what preceded the 30 Oct 2026 limitation), or put a
+    unit under the footer, where it is requested and never seen.
+    """
+    src = ADS_JS.read_text(encoding="utf-8")
+    body = src[src.index("function topUp("):]
+    body = body[:body.index("\n  }\n")]
+    assert "!g.list" in body, "extra units may land inside a list of tap targets"
+    assert "g.y >= floor" in body and "g.y >= first" in body, (
+        "extra units may be placed above the page's first unit"
+    )
+    assert "panelsLoading() ? tries > 25" in src, (
+        "ads.js measures /bhav before its lazy panels arrive, or waits forever"
+    )
+    # /bhav alone may add above its first unit, from two full screens down.
+    assert "2 * (window.innerHeight || 800)" in body and "BHAV.test(" in body
+    assert "g.deep ? CLEAR : CLEAR_MIN" in body, "extra units skip the tap clearance"
+    assert "spread(" in body, "extra units skip the MIN_GAP spacing"
+    assert "list: tapList(prev, el)" in src
+    assert "return g.y <= foot;" in src, "units may be placed below the footer"
 
 
 def test_monitor_watches_the_live_ad_code():

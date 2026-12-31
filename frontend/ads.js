@@ -45,6 +45,13 @@
   var MIN_GAP = 450;    // px of real content required between two units
   var FOLD    = 1.05;   // first unit sits at least this × viewport down
   var MAX     = 6;      // never more than this many on one page
+  // Owner, 1 Jan 2027: the price pages and the articles carry the traffic, so
+  // they may hold more. A long one gets up to MAX_LONG units, but each unit past
+  // MAX needs EXTRA_GAP (more than a full phone screen) of content around it.
+  var MAX_LONG  = 9;
+  var EXTRA_GAP = 900;
+  var LONG = /^\/(bhav(\/|$)|articles\/[^\/]+)/;
+  var BHAV = /^\/bhav(\/|$)/;
   // Clear space required between a unit and the nearest CONTROL - a chip, a
   // pill, a button, a card people tap. Every other rule here spaces ads from
   // each other or from the fold; none of them knew where a thumb was going.
@@ -379,6 +386,13 @@
          : MAX;
   }
 
+  // Units a long price page or article may hold on top of budget().
+  function extraBudget(height) {
+    if (!LONG.test(location.pathname)) return 0;
+    var x = height < 9000 ? 0 : height < 11000 ? 1 : height < 13000 ? 2 : 3;
+    return Math.min(x, MAX_LONG - MAX);
+  }
+
   // An ad must never sit above the page's own conversion point. Only CTAs near
   // the top count as "the" CTA — /bhav repeats a WhatsApp share button at the
   // very bottom, and that one must not veto every mid-content placement.
@@ -396,8 +410,13 @@
   }
 
   // No unit may sit above this line, whichever mode placed it.
+  // /bhav starts lower. Measuring it with its panels loaded opened gaps right
+  // under the first screen (/bhav/wheat went from 1,659px to 922), and a first
+  // unit moving up is what came before the 30 Oct 2026 limitation.
+  var BHAV_FOLD = 1.55;
   function floorY(vh) {
-    return Math.max(vh * FOLD, ctaFloor(vh) + 120);
+    var fold = BHAV.test(location.pathname) ? BHAV_FOLD : FOLD;
+    return Math.max(vh * fold, ctaFloor(vh) + 120);
   }
 
   function hide(el) { if (el && el.style) el.style.display = 'none'; }
@@ -518,7 +537,8 @@
   // spreads units evenly on a bare page, and fills the gaps a rejected marker
   // left behind. Greedy-from-the-top instead piles every ad into the opening
   // third and leaves the rest of a 12,000px article bare.
-  function spread(pool, anchors, want) {
+  function spread(pool, anchors, want, gap) {
+    gap = gap || MIN_GAP;
     var picked = [];
     while (picked.length < want) {
       var best = null, bestD = 0;
@@ -531,7 +551,7 @@
         }
         if (d > bestD) { bestD = d; best = g; }
       }
-      if (!best || bestD < MIN_GAP) break;
+      if (!best || bestD < gap) break;
       best.used = 1;
       anchors.push(best.y);
       picked.push(best);
@@ -605,6 +625,9 @@
   // .bhav-pane holds 8,000 of the hub's 8,900px — so the root's own children
   // offer almost nowhere to put anything. Descend into tall block containers to
   // find real gaps, stopping at anything that isn't a vertical stack.
+  //
+  // Levels 3-4 are searched too, but those gaps are marked deep: only topUp()
+  // may use them, under stricter rules, so they never move a page's first unit.
   function collect(box, depth, out) {
     var kids = [].slice.call(box.children);
     for (var i = 0; i < kids.length; i++) {
@@ -613,19 +636,61 @@
       // i === 0 is either the top of the page or a duplicate of the gap already
       // recorded before this container.
       if (i > 0 && !prev.matches(HEAD) && !prev.matches('.lead-gen')) {
-        out.push({ parent: box, before: el, y: topOf(el),
+        out.push({ parent: box, before: el, y: topOf(el), deep: depth > 2,
+                   list: tapList(prev, el),
                    brk: el.matches(HEAD) || !!el.querySelector('h2,h3') });
       }
-      if (depth < 2 && el.offsetHeight > 1500 && el.children.length > 1 && splittable(el)) {
+      if (depth < 4 && el.offsetHeight > (depth < 2 ? 1500 : 900) &&
+          el.children.length > 1 && splittable(el)) {
         collect(el, depth + 1, out);
       }
     }
   }
 
+  // Two neighbours of the same kind that both take a tap (district rows, crop
+  // tiles, story cards) are a list of tap targets. An ad between them is what
+  // came six days before the 30 Oct 2026 limitation, so topUp() never uses one.
+  function tapList(a, b) {
+    var T = 'a,button,[role=button]';
+    function taps(el) { return el.matches(T) || !!el.querySelector(T); }
+    return a.tagName === b.tagName && a.className === b.className && taps(a) && taps(b);
+  }
+
+  // The first pass can stop short of the budget: the section headings it
+  // prefers may be bunched together, or the page may keep its content deeper
+  // than two wrappers. This fills what is left, so the site does not depend on
+  // Auto ads for coverage (owner, 1 Jan 2027). It only ever ADDS, and only
+  // BELOW the page's first unit, so nothing moves up toward the first screen.
+  //
+  // /bhav alone may also use a gap above it, from two full screens down. Its
+  // first unit can sit far too deep to be seen: 8,669px on the hub, under 325
+  // crop chips, while the break between two sections at 2,400px stood empty.
+  function topUp(all, picks, anchors, floor, want, gap) {
+    var ys = placedY().concat(picks.map(function (g) { return g.y; }));
+    var first = ys.length ? Math.min.apply(null, ys) : floor;
+    if (BHAV.test(location.pathname)) {
+      first = Math.min(first, 2 * (window.innerHeight || 800));
+    }
+    return spread(all.filter(function (g) {
+      return !g.used && !g.list && g.y >= floor && g.y >= first &&
+             clearOfTaps(g.y) >= (g.deep ? CLEAR : CLEAR_MIN);
+    }), anchors, want, gap);
+  }
+
+  // Nothing goes below the site footer. index.html ends with an empty spacer
+  // after it, which reads as one more gap in the content, and a unit there is
+  // requested without ever being seen.
+  function footerY() {
+    var y = Infinity;   // /about and a few others hide theirs on a phone
+    [].forEach.call(document.querySelectorAll('.km-footer,.site-footer,body>footer'),
+      function (f) { if (f.offsetHeight) y = Math.min(y, topOf(f)); });
+    return y;
+  }
+
   // ---- mode: choose the positions ourselves ----
-  function autoMode(root, n, floor) {
-    var gaps = [];
-    if (splittable(root)) collect(root, 0, gaps);
+  function autoMode(root, n, floor, extra) {
+    var all = [];
+    if (splittable(root)) collect(root, 0, all);
 
     // Where the content actually ends. Appending to the root was fine while the
     // root was always an article wrapper, but the root can now be <body>, whose
@@ -640,8 +705,12 @@
     }
     var endY = tail ? topOf(tail) + tail.offsetHeight
                     : topOf(root) + root.offsetHeight;
-    gaps.push({ parent: root, before: tail ? tail.nextElementSibling : null,
-                y: endY, brk: true });
+    all.push({ parent: root, before: tail ? tail.nextElementSibling : null,
+               y: endY, brk: true });
+    var foot = footerY();
+    // <=, because a gap right before the footer starts exactly where it does.
+    all = all.filter(function (g) { return g.y <= foot; });
+    var gaps = all.filter(function (g) { return !g.deep; });
 
     // Prefer section breaks (a heading) — an ad between two sections reads as a
     // divider; an ad between two paragraphs reads as an interruption.
@@ -663,7 +732,6 @@
     var breaks = safe.filter(function (g) { return g.brk && g.y >= floor; });
     var pool = breaks.length >= n ? breaks
              : safe.filter(function (g) { return g.y >= floor; });
-    if (!pool.length) return;
 
     // The fold and the end of the content bracket the usable stretch; sitting
     // MIN_GAP outside it keeps a unit at either extreme legal.
@@ -678,7 +746,15 @@
       clear: safe.length, breaks: breaks.length, pool: pool.length, floor: floor
     };
 
-    spread(pool, anchors, n).forEach(function (g) {
+    // spread() adds every pick to anchors, so topUp() keeps MIN_GAP from them.
+    var picks = spread(pool, anchors, n);
+    if (picks.length < n) {
+      picks = picks.concat(topUp(all, picks, anchors, floor, n - picks.length));
+    }
+    if (extra && picks.length >= n) {
+      picks = picks.concat(topUp(all, picks, anchors, floor, extra, EXTRA_GAP));
+    }
+    picks.forEach(function (g) {
       var box = build({});
       if (g.before) g.parent.insertBefore(box, g.before); else g.parent.appendChild(box);
       units.push(box.querySelector('ins'));
@@ -756,7 +832,8 @@
     if (marks.length) markerMode(marks, n, floor);
     // Markers the rules rejected are re-earned here: autoMode measures the page
     // as it now stands and drops the remaining budget into the largest holes.
-    if (units.length < n) autoMode(root, n - units.length, floor);
+    var extra = extraBudget(root.offsetHeight);
+    if (units.length < n || extra) autoMode(root, n - units.length, floor, extra);
     if (!units.length) return;
 
     // adsbygoogle claims <ins> elements in document order, so our queue has to
@@ -784,6 +861,16 @@
   // next — coverage that looked random rather than broken. Wait for two
   // consecutive equal heights (capped, so a page that never settles still gets
   // its ads) and every visit measures the same page.
+  //
+  // Two equal heights are not enough while a /bhav panel is still a skeleton
+  // (bhav.py _lazy_div): the hub read 3,880px of its 9,769 and lost the break
+  // above the crop chips. So a visible skeleton also holds placement, for 3s at
+  // most, since a panel whose fetch failed keeps its skeleton for good.
+  function panelsLoading() {
+    return [].some.call(document.querySelectorAll('.lazy-skel'),
+      function (el) { return el.offsetHeight > 0; });
+  }
+
   function boot() {
     function start() {
       var root = contentRoot();
@@ -791,7 +878,8 @@
       var last = -1, tries = 0;
       (function settle() {
         var h = root.offsetHeight;
-        if (h === last || ++tries > 12) { init(); return; }
+        tries++;
+        if (panelsLoading() ? tries > 25 : (h === last || tries > 12)) { init(); return; }
         last = h;
         setTimeout(settle, 120);
       })();
