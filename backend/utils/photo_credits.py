@@ -23,7 +23,8 @@
 # beside them; that line stands in for the generic crop-photo sentence here.
 #
 # The same pass gives replaced pictures their new address on pages, scripts
-# and JSON (backend/utils/image_versions.py).
+# and JSON (backend/utils/image_versions.py), and the ad scripts theirs
+# (backend/utils/script_versions.py).
 #
 # Must sit INSIDE ConditionalGetMiddleware (added before it in main.py), so the
 # ETag is a hash of the page as it is actually sent.
@@ -33,6 +34,7 @@ import re
 from html import escape
 
 from backend.utils.image_versions import version_images
+from backend.utils.script_versions import version_scripts
 
 # Licences that ask for nothing: no credit line is owed, so none is written.
 _NO_ATTRIBUTION = ("public domain", "cc0", "pd")
@@ -214,7 +216,7 @@ def _kind(message):
 
 def rewrite(text: str, kind: str) -> str:
     text = version_images(text)
-    return add_credits(text) if kind == "html" else text
+    return add_credits(version_scripts(text)) if kind == "html" else text
 
 
 class PhotoCreditMiddleware:

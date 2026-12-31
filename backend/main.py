@@ -129,6 +129,7 @@ from backend.utils.conditional_get import ConditionalGetMiddleware
 # the work they credit. Added before ConditionalGet, i.e. inside it, so the
 # ETag hashes the page as sent. See backend/utils/photo_credits.py.
 from backend.utils.photo_credits import PhotoCreditMiddleware
+from backend.utils.script_versions import SCRIPTS, script_version
 
 app.add_middleware(PhotoCreditMiddleware)
 app.add_middleware(ConditionalGetMiddleware)
@@ -740,6 +741,11 @@ _STATIC_CACHE = {
 # old ad code is gone from every page within the hour.
 _SHELL_SCRIPTS = frozenset({"ads.js", "drawer-menu.js", "sw.js"})
 _SHELL_CACHE = ("public, max-age=300", "public, max-age=3600")
+# Pages ask for ads.js and drawer-menu.js at ?v=<hash of their contents>
+# (backend/utils/script_versions.py). At exactly that address the bytes never
+# change, so they keep a long lifetime. Any other ?v= gets the short one: a
+# page from another deploy must not pin this deploy's copy at its address.
+_VERSIONED_CACHE = ("public, max-age=86400", "public, max-age=604800")
 
 
 class CleanURLStaticFiles(StaticFiles):
@@ -769,8 +775,12 @@ class CleanURLStaticFiles(StaticFiles):
             matched = False
             for ext, (browser, cdn) in _STATIC_CACHE.items():
                 if path.endswith(ext):
-                    if path.replace("\\", "/").lstrip("/") in _SHELL_SCRIPTS:
+                    name = path.replace("\\", "/").lstrip("/")
+                    if name in _SHELL_SCRIPTS:
                         browser, cdn = _SHELL_CACHE
+                        if (name in SCRIPTS and scope.get("query_string", b"")
+                                == f"v={script_version()}".encode()):
+                            browser, cdn = _VERSIONED_CACHE
                     response.headers["Cache-Control"] = browser
                     response.headers["CDN-Cache-Control"] = cdn
                     matched = True

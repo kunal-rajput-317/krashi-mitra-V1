@@ -325,9 +325,9 @@ def test_monitor_watches_the_live_ad_code():
     for mark in marks:
         assert mark in src, f"monitor looks for {mark!r}, which ads.js no longer has"
     assert "pagead/js/adsbygoogle.js" in wf, "monitor no longer checks the homepage"
-    assert '"https://krashimitra.in/ads.js" ' in wf, (
-        "monitor must check the plain ads.js URL visitors get, not only the "
-        "origin's cache-busted copy"
+    assert '"https://krashimitra.in/ads.js$v" ' in wf and "drawer-menu\\.js\\?v=" in wf, (
+        "monitor must check the ads.js address visitors' pages name, not only "
+        "the origin's cache-busted copy"
     )
     assert "if: always()" in wf.split("Live ad code is the guarded version")[1][:200]
 
@@ -345,6 +345,36 @@ def test_ad_scripts_reach_visitors_soon_after_a_deploy(client, path):
     m = re.search(r"max-age=(\d+)", cdn)
     assert m and 600 <= int(m.group(1)) <= 3600, f"{path} edge lifetime is off: {cdn!r}"
     assert "immutable" not in cdn
+
+
+# Static core pages, an article, the articles list, news, server-rendered /bhav.
+# /articles/credits is not here: PhotoCreditMiddleware skips it, and its shell
+# already names both scripts by their modified time.
+@pytest.mark.parametrize("path", ["/", "/weather", "/sarkari_yojana", "/help",
+                                  "/articles/", "/articles/tamatar-ki-kheti",
+                                  "/krashi_news", "/msp",
+                                  "/bhav", "/naksha", "/product", "/krashi_dukan"])
+def test_every_page_names_the_current_ad_scripts(client, path):
+    """1 Jan 2027: Cloudflare held a 21 Oct ads.js at the bare address for the
+    third time, and the owner cannot purge it. A page that names the scripts by
+    a hash of their contents never meets an old copy."""
+    from backend.utils.script_versions import script_version
+    html = client.get(path).text
+    srcs = re.findall(r'<script\b[^>]*\bsrc="([^"]*(?:drawer-menu|/ads)\.js[^"]*)"', html)
+    assert srcs, f"{path} loads no ad script"
+    for src in srcs:
+        assert src.endswith(f".js?v={script_version()}"), f"{path} names {src}"
+
+
+def test_versioned_ad_scripts_are_cached_long_only_at_their_own_address(client):
+    from backend.utils.script_versions import script_version
+    for name in ("ads.js", "drawer-menu.js"):
+        own = client.get(f"/{name}?v={script_version()}")
+        assert "max-age=604800" in own.headers["cdn-cache-control"]
+        other = client.get(f"/{name}?v=1234567890")
+        assert "max-age=3600" in other.headers["cdn-cache-control"]
+    js = (FRONTEND / "drawer-menu.js").read_text(encoding="utf-8")
+    assert "new URL('ads.js', me.src).href + new URL(me.src).search" in js
 
 
 def test_ordinary_scripts_keep_their_long_edge_cache(client):

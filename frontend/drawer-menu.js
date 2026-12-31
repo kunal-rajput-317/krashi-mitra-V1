@@ -31,7 +31,9 @@
              document.querySelector('script[src*="drawer-menu.js"]');
     if (!me || !me.src) return;
     var s = document.createElement('script');
-    s.src = new URL('ads.js', me.src).href;   // resolves ../drawer-menu.js too
+    // Resolves ../drawer-menu.js too, and carries this file's own ?v= along, so
+    // a new ads.js is a new address (backend/utils/script_versions.py).
+    s.src = new URL('ads.js', me.src).href + new URL(me.src).search;
     s.defer = true;
     (document.head || document.documentElement).appendChild(s);
   })();

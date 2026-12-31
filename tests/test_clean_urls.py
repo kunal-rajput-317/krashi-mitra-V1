@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from backend.routes.sitemap import CORE
+from backend.utils.script_versions import version_scripts
 
 # /weather was the one CORE row this file used to skip: routes/weather.py owned
 # the bare path and answered it with JSON, which was survivable only while
@@ -32,9 +33,14 @@ from backend.routes.sitemap import CORE
 CANONICAL_URLS = [url for _file, url, *_rest in CORE]
 
 
+def as_served(path: Path) -> bytes:
+    """The file as a visitor gets it: the ad scripts carry a ?v=."""
+    return version_scripts(path.read_bytes().decode("utf-8")).encode("utf-8")
+
+
 @pytest.fixture(scope="module")
 def not_found_page(repo_root: Path) -> bytes:
-    return (repo_root / "frontend" / "404.html").read_bytes()
+    return as_served(repo_root / "frontend" / "404.html")
 
 
 class TestCanonicalURLsResolve:
@@ -65,7 +71,7 @@ class TestCanonicalURLsResolve:
         expected = repo_root / "frontend" / "dukanlisting" / "index.html"
 
         assert response.status_code == 200
-        assert response.content == expected.read_bytes()
+        assert response.content == as_served(expected)
 
 
 class TestNothingElseBecameReachable:

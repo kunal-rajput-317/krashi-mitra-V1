@@ -143,12 +143,14 @@ jobs:
             fi
           }
           cb="$(date +%s)$RANDOM"
-          # Plain URLs are what visitors get (Cloudflare's copy); the
-          # cache-busted ones are the origin's. 26 Nov 2026: the origin had the
-          # new ads.js while Cloudflare kept the 4 Oct one for every page but
-          # /bhav, so checking only the origin would have stayed green.
+          # Visitors get ads.js at the ?v= their page names, from Cloudflare's
+          # copy; the cache-busted one is the origin's. 26 Nov 2026: the origin
+          # had the new ads.js while Cloudflare kept the 4 Oct one for every page
+          # but /bhav, so checking only the origin would have stayed green. A
+          # page that names no ?v= leaves $v empty, which checks the plain URL.
+          v=$(curl -s --max-time 90 "https://krashimitra.in/" | grep -oE 'drawer-menu\.js\?v=[0-9a-f]+' | head -1 | sed 's/.*?/?/' || true)
           missing=""
-          for url in "https://krashimitra.in/ads.js" "https://krashimitra.in/ads.js?cb=$cb"; do
+          for url in "https://krashimitra.in/ads.js$v" "https://krashimitra.in/ads.js?cb=$cb"; do
             js=$(curl -s --max-time 90 "$url" || true)
             for mark in "whenHuman(inject)" "liveHost()" "ownerDevice()" "e.isTrusted"; do
               printf '%s' "$js" | grep -qF "$mark" || missing="$missing ${mark}@${url#https://krashimitra.in}"
@@ -160,7 +162,7 @@ jobs:
             leak=$(( leak + ${n:-0} ))
           done
           if [ -n "$missing" ] || [ "$leak" != "0" ]; then
-            alert "OLD AD CODE LIVE — missing:${missing:- nothing}; homepage loads adsbygoogle.js directly ${leak}x. Bots get ads = AdSense invalid traffic. If only the plain URL is old: Cloudflare > Caching > Purge Everything. If both: deploy latest main on the Render service holding krashimitra.in, then purge."
+            alert "OLD AD CODE LIVE — missing:${missing:- nothing}; homepage loads adsbygoogle.js directly ${leak}x. Bots get ads = AdSense invalid traffic. If both URLs are old: deploy latest main on the Render service holding krashimitra.in. If only the first is old: Cloudflare holds an old copy; any edit to ads.js gives it a new address."
             exit 1
           fi
           echo "ad code ok ✅ — visitors and origin both get the guarded ads.js, no direct AdSense loads on the homepage"
